@@ -1,0 +1,37 @@
+# Byte-compiled and cache files
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Build and packaging output
+build/
+dist/
+*.egg-info/
+
+# Test and coverage reports
+.coverage
+htmlcov/
+
+# OS and editor files
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+
+# Streamlit secrets
+.streamlit/credentials.toml
+.streamlit/secrets.toml
+
+# Generated results
+results*.csv
+results*.zip
+
+# Local Claude Code settings
+.claude/settings.local.json

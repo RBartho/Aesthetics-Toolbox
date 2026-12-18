@@ -1,10 +1,10 @@
 import numpy as np
-import PIL
+import PIL.Image  # binds `PIL` too; plain `import PIL` does not load PIL.Image
 import io
 from skimage.color import lab2rgb, rgb2lab
 
 
-PIL.Image.MAX_IMAGE_PIXELS = 933120000
+# The pixel limit for opening images is set in AT.pipeline.load_image.
 
 
 

@@ -1,9 +1,11 @@
-import streamlit as st
-from AT import AT_misc
-import pandas as pd
 from pathlib import Path
 
-AT_misc.build_heading(head  = 'DODA: Database of Datasets for Aesthetics',
+import pandas as pd
+import streamlit as st
+
+from AT import ui
+
+ui.build_heading(head  = 'DODA: Database of Datasets for Aesthetics',
                       notes = 'DODA is a curated database of image datasets used in empirical and computational aesthetics research. \
                                 Each entry summarizes key properties of a dataset so that researchers can quickly search, compare, and \
                                 select suitable datasets. A preprint describing DODA is available here: \
@@ -16,13 +18,6 @@ df = pd.read_csv(csv_file, encoding="latin1")
 df = df.dropna(how="all")
 
 st.sidebar.header("🔎 Filter Options")
-
-# # Categorical filters
-# for col in df.select_dtypes(include=["object", "category"]).columns:
-#     unique_vals = df[col].dropna().unique()
-#     selected_vals = st.sidebar.multiselect(f"Filter by {col}", options=unique_vals, default=unique_vals)
-#     df = df[df[col].isin(selected_vals)]
-
 
 ## Year
 col = "Year"

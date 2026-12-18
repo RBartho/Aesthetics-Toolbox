@@ -1,0 +1,20 @@
+# Versions of the packages that influence computed values, as they were when
+# tests/golden/reference.json was produced (Python 3.13, Linux x86-64).
+# Use as a pip constraints file:
+#   pip install -e ".[app,dev]" -c constraints.txt
+# The CNN-based properties follow SciPy's FFT-based correlate() to the last
+# bit, including its single-precision kernel spectrum; keep SciPy pinned here
+# when the reference is regenerated.
+ImageIO==2.38.2
+lazy-loader==0.6
+networkx==3.7
+numpy==2.5.5
+packaging==25.0
+pandas==2.3.3
+patsy==1.0.3
+pillow==12.3.0
+scikit-image==0.26.0
+scipy==1.18.1
+statsmodels==0.15.0
+streamlit==1.51.0
+tifffile==2026.12.12

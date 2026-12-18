@@ -1,0 +1,16 @@
+# Normalise text files to LF in the repository
+* text=auto eol=lf
+
+# Binary files: never normalise or diff as text
+*.png binary
+*.jpg binary
+*.npz binary
+*.zip binary
+
+# Windows batch files must keep CRLF line endings
+*.bat text eol=crlf
+
+# Third-party originals and data files are kept byte-for-byte
+original_code/** -text
+supplemental_material/** -text
+pages/DODA.csv -text
