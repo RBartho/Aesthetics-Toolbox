@@ -4,6 +4,7 @@ tests/legacy/CNN_qips.py is a frozen copy of the original code. Every public
 function is compared on random images of different sizes and aspect ratios and
 with several pooling sizes, at the same tolerance as the golden-master test.
 """
+
 import numpy as np
 import pytest
 
@@ -70,8 +71,7 @@ def test_max_pooling_and_qips(conv_pair, patches):
         _close(new.CNN_Variance(actual[1], kind=kind), legacy.CNN_Variance(expected[1], kind=kind))
     ground_new = new.max_pooling(resp_new, patches=1)[1]
     ground_legacy = legacy.max_pooling(resp_legacy, patches=1)[1]
-    _close(new.CNN_selfsimilarity(ground_new, actual[1]),
-           legacy.CNN_selfsimilarity(ground_legacy, expected[1]))
+    _close(new.CNN_selfsimilarity(ground_new, actual[1]), legacy.CNN_selfsimilarity(ground_legacy, expected[1]))
 
 
 @pytest.mark.parametrize("shape", [(5, 50, 37), (3, 23, 23)])
@@ -99,8 +99,9 @@ def test_CNN_symmetry(weights, shape):
     _close(new.CNN_symmetry(img, *weights), legacy.CNN_symmetry(img, *weights))
 
 
-@pytest.mark.parametrize("k_shape", [(1, 3, 3, 4), (5, 7, 3, 3), (100, 100, 3, 2)],
-                         ids=["direct-sum", "fft", "fft-unfolded"])
+@pytest.mark.parametrize(
+    "k_shape", [(1, 3, 3, 4), (5, 7, 3, 3), (100, 100, 3, 2)], ids=["direct-sum", "fft", "fft-unfolded"]
+)
 def test_conv2d_other_kernels(k_shape):
     """Other kernel sizes take the code paths AlexNet does not use: scipy's direct
     summation (1x3 kernel) and an FFT size that is not a multiple of the stride."""

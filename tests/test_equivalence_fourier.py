@@ -4,6 +4,7 @@
 order, so its result must be bit-identical. ``fourier_redies`` is compared
 with a relative tolerance of 1e-9.
 """
+
 import hashlib
 import warnings
 
@@ -21,7 +22,7 @@ def make_gray(shape, kind, seed):
     rng = np.random.default_rng(seed)
     if kind == "noise":
         return rng.integers(0, 256, shape, dtype=np.uint8)
-    y, x = np.mgrid[0:shape[0], 0:shape[1]]
+    y, x = np.mgrid[0 : shape[0], 0 : shape[1]]
     img = 60 + 0.3 * x + 0.2 * y + 40 * np.sin(x / 3.7) * np.cos(y / 5.3)
     disc = (x - shape[1] / 3) ** 2 + (y - shape[0] / 2) ** 2 < (min(shape) / 4) ** 2
     img[disc] = 230
@@ -30,6 +31,7 @@ def make_gray(shape, kind, seed):
 
 
 # --- rotavg on raw square arrays (fast: no 1024 px resizing) ----------------
+
 
 @pytest.mark.parametrize("n", [1, 2, 3, 8, 9, 31, 64, 101, 128])
 def test_rotavg_bit_identical(n):
@@ -64,10 +66,10 @@ def _cached_legacy_rotavg(array):
 
 
 IMAGES = {
-    "noise_61x97": ((61, 97), "noise", 1),          # small, landscape, odd sides
+    "noise_61x97": ((61, 97), "noise", 1),  # small, landscape, odd sides
     "structured_130x47": ((130, 47), "structured", 2),  # portrait, odd width
     "structured_200x200": ((200, 200), "structured", 3),  # square
-    "noise_333x512": ((333, 512), "noise", 4),       # landscape, odd height
+    "noise_333x512": ((333, 512), "noise", 4),  # landscape, odd height
 }
 
 PARAMS = [

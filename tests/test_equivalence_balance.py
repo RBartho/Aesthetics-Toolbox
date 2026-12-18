@@ -3,6 +3,7 @@
 Only the order of the floating-point summation differs from the original
 loops, so results agree to a relative tolerance of 1e-9.
 """
+
 import warnings
 
 import numpy as np
@@ -19,7 +20,7 @@ def make_gray(shape, kind, seed):
     rng = np.random.default_rng(seed)
     if kind == "noise":
         return rng.integers(0, 256, shape, dtype=np.uint8)
-    y, x = np.mgrid[0:shape[0], 0:shape[1]]
+    y, x = np.mgrid[0 : shape[0], 0 : shape[1]]
     img = 60 + 0.3 * x + 0.2 * y + 40 * np.sin(x / 3.7) * np.cos(y / 5.3)
     disc = (x - shape[1] / 3) ** 2 + (y - shape[0] / 2) ** 2 < (min(shape) / 4) ** 2
     img[disc] = 230
@@ -28,13 +29,13 @@ def make_gray(shape, kind, seed):
 
 
 IMAGES = [
-    ((4, 4), "noise", 1),            # smallest square with a defined result
-    ((5, 7), "structured", 2),       # tiny, odd sides
-    ((61, 97), "noise", 3),          # landscape, odd sides
-    ((130, 47), "structured", 4),    # portrait
-    ((128, 128), "structured", 5),   # even square: diagonal terms
-    ((151, 151), "noise", 6),        # odd square: diagonal terms
-    ((240, 320), "structured", 7),   # landscape, even sides
+    ((4, 4), "noise", 1),  # smallest square with a defined result
+    ((5, 7), "structured", 2),  # tiny, odd sides
+    ((61, 97), "noise", 3),  # landscape, odd sides
+    ((130, 47), "structured", 4),  # portrait
+    ((128, 128), "structured", 5),  # even square: diagonal terms
+    ((151, 151), "noise", 6),  # odd square: diagonal terms
+    ((240, 320), "structured", 7),  # landscape, even sides
 ]
 
 

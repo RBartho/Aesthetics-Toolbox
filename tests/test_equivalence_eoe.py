@@ -4,6 +4,7 @@ The legacy pipeline runs once per image; its intermediate results (filter
 responses, count histograms, entropy map) are recorded and compared exactly
 with the new implementation, the final QIPs with rel 1e-9.
 """
+
 import numpy as np
 import pytest
 
@@ -128,7 +129,7 @@ def test_entropy_statistics_edge_cases():
     rng = np.random.default_rng(9)
     counts = np.zeros((500, 48, 24))
     counts[:50] = rng.random((50, 48, 24)) * (rng.random((50, 48, 24)) > 0.6)
-    counts[50:60, :, 3] = 2.0   # one positive entry per bin
-    counts[60:70] = 1.0 / 24    # counts_sum just above 1 → considered
+    counts[50:60, :, 3] = 2.0  # one positive entry per bin
+    counts[60:70] = 1.0 / 24  # counts_sum just above 1 → considered
     counts[70:80, :, :2] = 0.5  # counts_sum == 1 + 1e-5
     assert np.array_equal(new.do_statistics(counts), legacy.do_statistics(counts), equal_nan=True)
