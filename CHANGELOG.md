@@ -69,6 +69,10 @@ the version.
   `CITATION.cff`, `CONTRIBUTING.md`, `SECURITY.md`.
 - The QIP Machine lists the images that could not be processed and why, and
   keeps the download available after the page reruns.
+- Images with more than 8 bits per channel are reported (a warning in the QIP
+  Machine, a message on the command line). Pillow converts them by clipping,
+  not scaling, so their QIP values were never meaningful; the values
+  themselves are unchanged. See `docs/image-formats.md`.
 
 ### Performance
 
@@ -90,7 +94,9 @@ on a 1024x768 image), with identical results; see `docs/performance.md`.
 - The protection against decompression bombs was switched off
   (`MAX_IMAGE_PIXELS = 1e14`). Images above 200 million pixels are now
   rejected with a clear message; the limit can be changed with the environment
-  variable `AT_MAX_IMAGE_PIXELS` (`0` disables it).
+  variable `AT_MAX_IMAGE_PIXELS` (`0` disables it). The limit also applies to
+  the thumbnails of both pages and to the target size on the preprocessing
+  page.
 - The development container no longer starts Streamlit with CORS and XSRF
   protection disabled.
 
@@ -102,6 +108,13 @@ on a 1024x768 image), with identical results; see `docs/performance.md`.
 - Image preprocessing: output names of `.jpeg` files were cut wrongly.
 - QIP Machine: a typo in a parameter field crashed the page; an empty QIP
   selection produced a file with flag columns only.
+- Image preprocessing: the two "Center crop" options showed Streamlit's
+  "Missing Submit Button" error; images that share a file name stem
+  (`a.jpg`, `a.png`) overwrote each other in the zip file.
+- Continuing a result file (`--resume`, and the batch script, which always
+  continues) is refused if the parameters or the toolbox version differ from
+  those the file was started with, so one file can no longer mix values
+  computed in different ways.
 - Several functions relied on `import PIL` making `PIL.Image` available, which
   only worked if another module had imported it before.
 - `raise "text"` statements, bare `except:` clauses, paths split on `/`.
