@@ -1,9 +1,9 @@
 import streamlit as st
-from AT import AT_misc
+from AT import ui
 
 
 
-AT_misc.build_heading(head=     'QIP Documentation',
+ui.build_heading(head=     'QIP Documentation',
                       notes=    'This is the documentation for the QIP machine. Detailed information on the individual QIPs can be found in the publication: \
                                   Christoph Redies, Ralf Bartho, Lisa Koßmann, Branka Spehar, Ronald Hübner, Johan Wagemans, and Gregor U. Hayn-Leichsenring: \
                                   A toolbox for calculating objective image properties in aesthetics research. \
