@@ -5,11 +5,21 @@ responses, count histograms, entropy map) are recorded and compared exactly
 with the new implementation, the final QIPs with rel 1e-9.
 """
 
+import platform
+
 import numpy as np
 import pytest
 
 from AT import edge_entropy_qips as new
 from tests.legacy import edge_entropy_qips as legacy
+
+# Bit-level equivalence with the original implementation is defined on x86-64,
+# the platform of the reference values: the original casts negative floats to uint32, which is only well defined on x86.
+# On other platforms the golden master (tests/test_golden.py) is the comparison.
+pytestmark = pytest.mark.skipif(
+    platform.machine().lower() not in ("x86_64", "amd64"),
+    reason="equivalence with the original code is checked on x86-64 only",
+)
 
 REL_TOL = 1e-9
 

@@ -33,11 +33,14 @@ python -m pytest -k "fourier"           # one family while working on it
 
 ### What the reference does not cover
 
-- **Other platforms.** The values were produced on Linux x86-64. The
-  edge-orientation entropy casts negative floats to unsigned integers, which
-  behaves differently on ARM processors (Apple Silicon); results there are
-  unverified. CI runs the golden master on macOS and Windows for information
-  only.
+- **Other platforms.** The values were produced on Linux x86-64. CI runs the
+  golden master on Windows and macOS (Apple Silicon) with a tolerance of 1e-6,
+  for information. The comparisons with the frozen original
+  (`test_equivalence_cnn.py`, `test_equivalence_eoe.py`) run on x86-64 only:
+  the original edge-orientation code gives different values on ARM (it casts
+  negative floats to unsigned integers; fixed in `AT/edge_entropy_qips.py`,
+  see `test_platform_independence.py`), and its single-precision FFTs round
+  differently on different processor families (about 1e-7).
 - **SciPy internals.** The original CNN code used `scipy.signal.correlate`,
   which works with FFTs and keeps the filter spectrum in single precision.
   That rounding is visible in the eighth digit of the CNN-based QIPs, so the

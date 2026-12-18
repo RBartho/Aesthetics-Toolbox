@@ -5,12 +5,23 @@ function is compared on random images of different sizes and aspect ratios and
 with several pooling sizes, at the same tolerance as the golden-master test.
 """
 
+import platform
+
 import numpy as np
 import pytest
 
 from AT import CNN_qips as new
 from AT.weights import load_alexnet_conv1
 from tests.legacy import CNN_qips as legacy
+
+# Bit-level equivalence with the original implementation is defined on x86-64,
+# the platform of the reference values: single-precision FFT rounding of the
+# original differs between processor families.
+# On other platforms the golden master (tests/test_golden.py) is the comparison.
+pytestmark = pytest.mark.skipif(
+    platform.machine().lower() not in ("x86_64", "amd64"),
+    reason="equivalence with the original code is checked on x86-64 only",
+)
 
 RTOL = 1e-9
 ATOL = 1e-12  # same pair as tests/test_golden.py; matters only for responses near zero

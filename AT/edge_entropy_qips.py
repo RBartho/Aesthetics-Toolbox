@@ -156,9 +156,19 @@ def do_counting(resp_val, resp_bin, CIRC_BINS=48, GABOR_BINS=24, MAX_DIAGONAL = 
 
 
 def _direction_bins(angle, orientation, CIRC_BINS, GABOR_BINS):
-    """direction bin as in the original do_counting loop; angle = arctan2(dy, dx) / (2*pi) * CIRC_BINS"""
-    direction = np.round(angle + (orientation/float(GABOR_BINS)*CIRC_BINS)).astype("uint32")
-    return np.mod(direction+CIRC_BINS, CIRC_BINS)
+    """direction bin as in the original do_counting loop; angle = arctan2(dy, dx) / (2*pi) * CIRC_BINS
+
+    The original computed
+        direction = np.round(...).astype("uint32");  np.mod(direction + CIRC_BINS, CIRC_BINS)
+    The rounded value can be negative, and casting a negative float to an
+    unsigned integer is platform dependent: x86 processors wrap around (and the
+    uint32 addition wraps back, so the result is the true remainder modulo
+    CIRC_BINS, which the published values are based on), ARM processors such as
+    Apple Silicon give 0 instead. The remainder is computed here with signed
+    integers, which gives the x86 result on every platform.
+    """
+    direction = np.round(angle + (orientation/float(GABOR_BINS)*CIRC_BINS)).astype(np.int64)
+    return np.mod(direction, CIRC_BINS).astype("uint32")
 
 
 def entropy(a):

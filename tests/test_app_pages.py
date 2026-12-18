@@ -9,7 +9,6 @@ import pytest
 from PIL import Image
 
 pytest.importorskip("streamlit")
-from streamlit.runtime.pages_manager import PagesManager  # noqa: E402
 from streamlit.testing.v1 import AppTest  # noqa: E402
 
 from AT import pipeline, ui  # noqa: E402
@@ -38,12 +37,6 @@ st.download_button = lambda label, data, **kw: st.session_state.__setitem__(
 )
 runpy.run_path({page!r}, run_name="__main__")
 """
-
-
-@pytest.fixture(autouse=True)
-def isolated_pages_manager(monkeypatch):
-    """AppTest caches "does the script have a pages directory" process-wide; a wrapper in tmp_path must not set it."""
-    monkeypatch.setattr(PagesManager, "uses_pages_directory", None)
 
 
 def make_app(tmp_path, page, files):

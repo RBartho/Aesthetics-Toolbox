@@ -28,6 +28,16 @@ the version.
   affected (it always used 2). To reproduce an old QIP Machine result, set the
   width of bins to 16.
 
+- **2nd-order edge-orientation entropy on ARM processors (Apple Silicon).**
+  The original code cast negative numbers to unsigned integers when it
+  assigned pairs of edges to direction bins. The outcome of that cast depends
+  on the processor: x86 processors happen to produce the intended bin, ARM
+  processors put all those pairs into bin 0. On Apple Silicon Macs the
+  2nd-order entropy therefore differed from the values obtained on Intel/AMD
+  machines and on Streamlit Cloud (by 0.06 % to 16 % on five test images).
+  The bins are now computed the same way on every processor, with the x86
+  result. Nothing changes on x86.
+
 ### Changed output format
 
 - Data rows of `QIP_results.csv` no longer end with a comma. The header never
