@@ -2,7 +2,6 @@ cff-version: 1.2.0
 message: "If you use the Aesthetics Toolbox in your work, please cite the paper below."
 title: "Aesthetics Toolbox"
 type: software
-version: "1.0.3"
 repository-code: "https://github.com/RBartho/Aesthetics-Toolbox"
 url: "https://aesthetics-toolbox.streamlit.app/"
 license: MIT

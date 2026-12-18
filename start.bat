@@ -5,11 +5,14 @@ rem dependencies; later runs start the app directly.
 setlocal
 cd /d "%~dp0"
 
-if not exist ".venv\Scripts\python.exe" (
+rem The marker file is written only after a complete installation, so a first
+rem start that failed is repeated instead of leaving a broken environment.
+if not exist ".venv\.installed" (
     echo First start: creating the environment in .venv ^(this takes a few minutes^) ...
     python -m venv .venv || goto :nopython
     ".venv\Scripts\python.exe" -m pip install --quiet --upgrade pip
     ".venv\Scripts\python.exe" -m pip install --quiet -r requirements.txt || goto :failed
+    type nul > ".venv\.installed"
 )
 
 ".venv\Scripts\python.exe" -m streamlit run aesthetics_toolbox.py %*

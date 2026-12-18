@@ -23,7 +23,7 @@ found, how to reproduce it and which version is affected.
 | Risk | Safeguard |
 |---|---|
 | Malicious model file | The CNN weights are a plain `.npz` archive, loaded with `allow_pickle=False` and verified against a SHA-256 digest (`AT/weights.py`). |
-| Decompression bombs | Images above a pixel limit are rejected. Default: 500 million pixels; change it with the environment variable `AT_MAX_IMAGE_PIXELS` (`0` disables the limit). |
+| Decompression bombs | Images above a pixel limit are rejected before they are decoded, in the QIP Machine, the preprocessing page and on the command line. Default: 200 million pixels; change it with the environment variable `AT_MAX_IMAGE_PIXELS` (`0` disables the limit). The limit protects against crafted files, not against running out of memory: several QIPs need a few dozen bytes per pixel. |
 | Script injection through file names | File names are only ever shown as plain text, never inserted into HTML. |
 | Vulnerable dependencies | Dependabot and a weekly `pip-audit` run (`.github/workflows/security.yml`). |
 
@@ -31,5 +31,6 @@ found, how to reproduce it and which version is affected.
 
 If you host the app yourself for a group, put it behind a reverse proxy with
 TLS and authentication, keep Streamlit's XSRF protection and CORS settings at
-their defaults, and consider `server.maxUploadSize` in `.streamlit/config.toml`
-to cap upload sizes.
+their defaults, set `AT_MAX_IMAGE_PIXELS` to what the machine's memory can
+take (for example `50000000`), and cap upload sizes with
+`server.maxUploadSize` in `.streamlit/config.toml`.

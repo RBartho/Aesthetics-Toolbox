@@ -4,7 +4,8 @@
     "allow": [
       "Bash(python -m pytest *)",
       "Bash(python tools/bench.py *)",
-      "Bash(python -m AT *)",
+      "Bash(python -m AT list-qips*)",
+      "Bash(python -m AT --version)",
       "Bash(ruff check *)",
       "Bash(ruff format *)",
       "Bash(git status *)",

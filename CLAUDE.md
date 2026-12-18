@@ -13,8 +13,9 @@ golden-master test against values from the original code. If a golden test
 fails, the code is wrong, not the reference. Changing a result on purpose is a
 decision for the maintainers and needs a CHANGELOG entry.
 
-Claude Code is denied write access to `tests/golden/*.json`, `tests/data/` and
-`tests/legacy/` (see `.claude/settings.json`). That is deliberate.
+Claude Code's edit tools are denied on `tests/golden/*.json`, `tests/data/` and
+`tests/legacy/` (see `.claude/settings.json`). That is deliberate; do not work
+around it with shell commands.
 
 ## Commands
 

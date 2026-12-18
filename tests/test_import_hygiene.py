@@ -20,4 +20,4 @@ def test_module_does_not_import_streamlit(module):
 def test_version_is_single_sourced():
     import AT
 
-    assert AT.__version__ == "1.0.3"
+    assert AT.__version__ == "1.1.0.dev0"

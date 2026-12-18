@@ -28,8 +28,24 @@ python -m pytest -k "fourier"           # one family while working on it
    (`python -m tests.golden.generate_reference`). Such a change needs a
    CHANGELOG entry, because it affects comparability with published values.
 3. The reference belongs to the dependency versions recorded in its
-   `_environment` block. Other versions of scikit-image, SciPy or Pillow may
-   legitimately differ in late decimals.
+   `_environment` block (pinned in `constraints.txt`). Other versions of
+   scikit-image, SciPy or Pillow may legitimately differ in late decimals.
+
+### What the reference does not cover
+
+- **Other platforms.** The values were produced on Linux x86-64. The
+  edge-orientation entropy casts negative floats to unsigned integers, which
+  behaves differently on ARM processors (Apple Silicon); results there are
+  unverified. CI runs the golden master on macOS and Windows for information
+  only.
+- **SciPy internals.** The original CNN code used `scipy.signal.correlate`,
+  which works with FFTs and keeps the filter spectrum in single precision.
+  That rounding is visible in the eighth digit of the CNN-based QIPs, so the
+  fast implementation reproduces it deliberately (`AT/CNN_qips.py`,
+  `_conv_relu`). `tests/test_equivalence_cnn.py` compares against the original
+  code and will show if a future SciPy release changes this behaviour.
+- **Images with more than 8 bits per channel, constant images.** See
+  `docs/image-formats.md`.
 
 ## Pipeline, command line and app tests
 

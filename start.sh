@@ -12,11 +12,15 @@ if ! command -v "$PYTHON" >/dev/null 2>&1; then
     exit 1
 fi
 
-if [ ! -x .venv/bin/python ]; then
+# The marker file is written only after a complete installation, so a first
+# start that was interrupted or failed is repeated instead of leaving a broken
+# environment behind.
+if [ ! -f .venv/.installed ]; then
     echo "First start: creating the environment in .venv (this takes a few minutes) ..."
     "$PYTHON" -m venv .venv
     .venv/bin/python -m pip install --quiet --upgrade pip
     .venv/bin/python -m pip install --quiet -r requirements.txt
+    : > .venv/.installed
 fi
 
 exec .venv/bin/python -m streamlit run aesthetics_toolbox.py "$@"

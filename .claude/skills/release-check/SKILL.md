@@ -7,8 +7,8 @@ disable-model-invocation: true
 Go through the list and report each item as OK or NOT OK with evidence. Do not
 fix anything without asking.
 
-1. `AT/__init__.py` `__version__` matches the top CHANGELOG entry and the
-   version in `CITATION.cff`; the README does not mention another version.
+1. `AT/__init__.py` `__version__` is a final version (no `.dev`), matches the
+   top CHANGELOG entry, and no other file states a different version.
 2. `python -m pytest -q -n auto` passes. `ruff check .` passes.
 3. `git diff <last-tag> -- tests/golden/` is empty, or every change is
    explained in the CHANGELOG under "Changed results".

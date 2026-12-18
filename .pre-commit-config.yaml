@@ -1,4 +1,5 @@
-exclude: ^(tests/legacy/|original_code/|supplemental_material/)
+# Third-party originals, data and the authors' numerical modules are never rewritten by hooks.
+exclude: ^(tests/legacy/|tests/data/|original_code/|supplemental_material/|pages/DODA\.csv$|AT/[A-Za-z_]+_qips\.py$|AT/resize_functions\.py$|pages/[34]_)
 
 repos:
   - repo: https://github.com/astral-sh/ruff-pre-commit

@@ -1,4 +1,4 @@
-# Aesthetics Toolbox v1.0.3
+# Aesthetics Toolbox
 
 [![Paper](https://img.shields.io/badge/DOI-10.3758%2Fs13428--025--02632--3-blue)](https://doi.org/10.3758/s13428-025-02632-3)
 [![Try it online](https://static.streamlit.io/badges/streamlit_badge_black_white.svg)](https://aesthetics-toolbox.streamlit.app/)
@@ -81,6 +81,7 @@ See [Command line and batch processing](#command-line-and-batch-processing).
 3. While computations are running, do not interact with the toolbox (do not select QIPs, use the sidebar, or upload or delete images). This would refresh the toolbox and all calculated data would be lost.
 4. The number of images you can load into the app at one time is limited by the amount of RAM on your computer (or the server). Large images also need more processing time than small ones. For many or large images, use the command line.
 5. Results are downloaded as a zip file with two CSV files: the QIP values and the parameters and toolbox version that were used.
+6. Use 8-bit images without transparency. What happens to other files (16-bit, CMYK, transparent, with colour profiles) is described in [docs/image-formats.md](docs/image-formats.md).
 
 ## Command line and batch processing
 

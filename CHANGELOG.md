@@ -4,11 +4,16 @@ All notable changes to the Aesthetics Toolbox. Sections named "Changed results"
 list everything that can alter a computed value or the output files; if such a
 section is missing, the numbers are the same as in the previous version.
 
-## Unreleased
+## Unreleased (development version 1.1.0.dev0)
 
 Nothing in this release changes a computed image property, with the one
 exception listed under "Changed results". This is enforced by a golden-master
-test against values from version 1.0.3 (relative tolerance 1e-9).
+test against values from version 1.0.3 (upstream commit `05bc132`, relative
+tolerance 1e-9).
+
+The version number is raised because result files differ from those of 1.0.3
+in the ways listed below; the parameter file written with every result names
+the version.
 
 ### Changed results
 
@@ -29,10 +34,22 @@ test against values from version 1.0.3 (relative tolerance 1e-9).
   had one, so tools such as pandas shifted the columns by one.
 - The parameter file records the slope type as `Redies` instead of
   `**Redies**`.
-- `QIP_machine_script.py` now writes the same columns in the same order as the
-  QIP Machine, including the three flag columns (`gray_scale`, `upscaled`,
-  `external_color_profile_found`). `Luminance entropy` is written as
-  `Lightness entropy`. Images in sub-folders are named by their relative path.
+- File names that contain a double quote or a line break are quoted according
+  to the CSV standard.
+- `QIP_machine_script.py` writes a different file than before:
+  - the columns come in the order of the QIP Machine, not in the order of the
+    switches in the script (for example, Color entropy now follows the HSV
+    standard deviations);
+  - the three flag columns (`gray_scale`, `upscaled`,
+    `external_color_profile_found`) are added;
+  - `Luminance entropy` is written as `Lightness entropy`;
+  - images in sub-folders are named by their relative path instead of the
+    bare file name;
+  - only files with an image extension (jpg, jpeg, png, tif, tiff, bmp, webp)
+    are processed; other files in the folder are ignored instead of producing
+    an error line;
+  - a result file written by the old script cannot be continued, because its
+    columns differ; start a new file.
 
 ### Added
 
@@ -71,7 +88,7 @@ on a 1024x768 image), with identical results; see `docs/performance.md`.
   SHA-256. The file `AT/bvlc_alexnet_conv1.npy` is gone; use
   `AT.weights.load_alexnet_conv1()`.
 - The protection against decompression bombs was switched off
-  (`MAX_IMAGE_PIXELS = 1e14`). Images above 500 million pixels are now
+  (`MAX_IMAGE_PIXELS = 1e14`). Images above 200 million pixels are now
   rejected with a clear message; the limit can be changed with the environment
   variable `AT_MAX_IMAGE_PIXELS` (`0` disables it).
 - The development container no longer starts Streamlit with CORS and XSRF

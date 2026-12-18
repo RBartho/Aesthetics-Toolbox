@@ -5,6 +5,8 @@ interface lives in :mod:`AT.ui` and the ``pages/`` directory; the numerical
 code is in the ``*_qips`` modules; :mod:`AT.pipeline` ties them together.
 """
 
-__version__ = "1.0.3"
+# Development version towards 1.1.0. Results and output files differ from 1.0.3
+# (see CHANGELOG.md), so files written by this code must not claim to be 1.0.3.
+__version__ = "1.1.0.dev0"
 
 __all__ = ["__version__"]
