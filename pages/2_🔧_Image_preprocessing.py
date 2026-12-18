@@ -38,7 +38,12 @@ upload_file = st.file_uploader(
 
 if upload_file:
     st.write("Examples of loaded images:")
-    st.image(upload_file[:20], width=120)
+    # st.image decodes with plain PIL.Image.open, without our pixel limit: show only what passes the probe
+    thumbnails, unshown = ui.probe_uploads(upload_file[:20])
+    if thumbnails:
+        st.image(thumbnails, width=120)
+    if unshown:
+        st.warning(ui.unreadable_files_message(unshown), icon="⚠️")
 
 st.divider()
 

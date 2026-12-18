@@ -170,6 +170,14 @@ def choose(app, option, values=None):
         button(app, "Commit").click().run()
 
 
+def test_preprocessing_thumbnails_skip_over_limit_files(tmp_path, monkeypatch):
+    monkeypatch.setenv(pipeline.MAX_IMAGE_PIXELS_ENV, "6000")
+    app = make_app(tmp_path, PREPROCESSING, [TINY, PINK])
+    assert not app.exception, texts(app.exception)
+    warnings = [w.value for w in app.warning if "thumbnails" in w.value]
+    assert len(warnings) == 1 and "pink.png (too large)" in warnings[0]
+
+
 @pytest.mark.parametrize("option", ["**Center crop to square**", "**Center crop to power of two**"])
 def test_options_without_parameters_open_no_form(tmp_path, option):
     app = make_app(tmp_path, PREPROCESSING, [TINY])
