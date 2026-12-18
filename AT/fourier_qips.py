@@ -1,6 +1,6 @@
 import numpy as np
 from skimage import color
-import PIL
+import PIL.Image  # binds `PIL` too; plain `import PIL` does not load PIL.Image
 import statsmodels.api as sm
 
 ################################ Redies Group - OSF #################################
@@ -47,32 +47,60 @@ def rotavg(array):
     X, Y = np.meshgrid(np.arange(-N//2, N//2), np.arange(-N//2, N//2))
     theta, rho = np.arctan2(Y, X), np.sqrt(X**2 + Y**2)
     rho = np.round(rho).astype(int)
-    I = np.zeros((N//2+1, 9))
-    f = np.zeros((N//2+1, 9))
     a = np.arange(0, np.pi + np.pi/8, np.pi/8)
-    
-    for i in range(rho.shape[0]):
-        for j in range(rho.shape[1]):
-            rh = rho[i, j]
-            value = array[i, j]
-            
-            if rh <= N/2:
-                I[rh, 8] += 1
-                if I[rh, 8] == 1:
-                    f[rh, 8] = value
-                    #print(value)
-                else:
-                    f[rh, 8] = f[rh, 8] + (value - f[rh, 8]) / I[rh, 8]
-            
-            for k in range(8):
-                if a[k] <= theta[i, j] < a[k+1]:
-                    if rh <= N/2:
-                        I[rh, k] += 1
-                        if I[rh, k] == 1:
-                            f[rh, k] = value
-                        else:
-                            f[rh, k] = f[rh, k] + (value - f[rh, k]) / I[rh, k]
-                    break
+
+    # Column 8 of f holds the mean over each ring rho == rh (all angles),
+    # columns 0..7 the mean over the ring restricted to the angular sector
+    # a[k] <= theta < a[k+1]. Only rings rh <= N/2 are kept.
+    inside = (rho <= N/2).ravel()
+    rh = rho.ravel()[inside]
+    values = np.asarray(array)[:rho.shape[0], :rho.shape[1]].ravel()[inside]
+    # Sector index k with a[k] <= theta < a[k+1] (the first matching k of the
+    # original loop; the sectors do not overlap). k is -1 or 8 if no sector matches.
+    k = np.searchsorted(a[:9], theta.ravel()[inside], side='right') - 1
+    in_sector = (k >= 0) & (k < 8)
+
+    # One group per cell (rh, column) of f; each pixel contributes to its
+    # ring (column 8) and, if it lies in a sector, to (rh, k).
+    groups = np.concatenate([rh * 9 + 8, rh[in_sector] * 9 + k[in_sector]])
+    group_values = np.concatenate([values, values[in_sector]])
+    f = _running_mean_per_group(groups, group_values, (N//2+1) * 9)
+    return f.reshape(N//2+1, 9)
+
+
+def _running_mean_per_group(groups, values, n_groups):
+    '''
+    Mean of values[groups == g] for every g in range(n_groups) (0 for empty
+    groups), computed with the incremental update of the original pixel loop
+    in rotavg:  f = v_1;  f = f + (v_t - f) / t  for t = 2, 3, ...
+    The values of each group are visited in their order in `values`, so the
+    result is bit-identical to the loop. The loop below runs over t (the
+    position within a group) and updates all groups with at least t values
+    at once.
+    '''
+    f = np.zeros(n_groups)
+    if len(groups) == 0:
+        return f
+    # Stable sort keeps the original (row-major pixel) order within each group.
+    order = np.argsort(groups.astype(np.int32 if n_groups > 32767 else np.int16), kind='stable')
+    values_sorted = values[order]
+    counts = np.bincount(groups, minlength=n_groups)
+    starts = np.concatenate(([0], np.cumsum(counts)[:-1]))
+    # Visit groups by decreasing size: the groups with >= t values are then a prefix.
+    by_size = np.argsort(-counts, kind='stable')
+    counts_desc = counts[by_size]
+    starts_desc = starts[by_size]
+    # n_active[t-1] = number of groups with at least t values
+    n_active = np.searchsorted(-counts_desc, -np.arange(1, counts_desc[0] + 1), side='right')
+    f_desc = np.zeros(n_groups)
+    for t in range(1, counts_desc[0] + 1):
+        m = n_active[t - 1]
+        v = values_sorted[starts_desc[:m] + (t - 1)]
+        if t == 1:
+            f_desc[:m] = v
+        else:
+            f_desc[:m] = f_desc[:m] + (v - f_desc[:m]) / t
+    f[by_size] = f_desc
     return f
 
 
