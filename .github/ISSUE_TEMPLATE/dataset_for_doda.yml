@@ -1,0 +1,76 @@
+name: Suggest a dataset for DODA
+description: Suggest a dataset for the Database of Datasets for Aesthetics (DODA)
+title: "[Dataset]: "
+labels: ["dataset"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Please suggest an aesthetics dataset for the Database of Datasets for Aesthetics (DODA).
+        Only include information you are confident about, and mark anything you are unsure of as unknown.
+
+  - type: input
+    id: dataset-name
+    attributes:
+      label: Dataset name
+      placeholder: "for example the official name of the dataset"
+    validations:
+      required: true
+
+  - type: textarea
+    id: reference
+    attributes:
+      label: Reference and DOI
+      description: Provide the full citation of the publication that describes the dataset, and its DOI if available.
+      placeholder: "Author(s), year, title, journal or venue, DOI"
+    validations:
+      required: true
+
+  - type: input
+    id: url
+    attributes:
+      label: URL
+      description: Link to the dataset or to its landing page.
+      placeholder: "https://"
+    validations:
+      required: true
+
+  - type: input
+    id: image-count
+    attributes:
+      label: Number of images
+      placeholder: "for example 250"
+    validations:
+      required: true
+
+  - type: textarea
+    id: image-type
+    attributes:
+      label: Type of images
+      description: Describe the content and format of the images, for example photographs, paintings, abstract stimuli, or graphic designs.
+    validations:
+      required: true
+
+  - type: textarea
+    id: rating-type
+    attributes:
+      label: Type of ratings
+      description: Describe how the aesthetic ratings were collected, for example a Likert scale, pairwise comparisons, or free-text descriptors, and how many raters were involved.
+    validations:
+      required: true
+
+  - type: textarea
+    id: licence
+    attributes:
+      label: Licence and access conditions
+      description: State the licence under which the dataset is published and any conditions for access or reuse.
+    validations:
+      required: true
+
+  - type: textarea
+    id: notes
+    attributes:
+      label: Additional notes
+      description: Add anything else that would help us assess the dataset.
+    validations:
+      required: false

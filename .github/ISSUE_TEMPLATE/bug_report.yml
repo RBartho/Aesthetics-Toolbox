@@ -1,0 +1,103 @@
+name: Bug report
+description: Report a problem with the Aesthetics Toolbox
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for reporting a bug. Please fill in as much of the form as you can.
+        For general questions, please use the discussion or contact channels in the README instead.
+
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: Describe the problem and what you saw.
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: List the steps needed to trigger the problem, in order.
+      placeholder: |
+        1. Start the toolbox with `streamlit run aesthetics_toolbox.py`
+        2. Select ...
+        3. Click ...
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected result
+      description: What did you expect to happen instead?
+    validations:
+      required: true
+
+  - type: input
+    id: version
+    attributes:
+      label: Toolbox version
+      description: The release tag, commit hash, or the version shown in the application.
+      placeholder: "for example v1.2.0 or a commit hash"
+    validations:
+      required: true
+
+  - type: input
+    id: os
+    attributes:
+      label: Operating system
+      placeholder: "for example Windows 11, macOS 14.5, Ubuntu 24.04"
+    validations:
+      required: true
+
+  - type: input
+    id: python
+    attributes:
+      label: Python version
+      description: Output of `python --version`.
+      placeholder: "for example 3.11.9"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: installation
+    attributes:
+      label: How was the toolbox installed?
+      options:
+        - Local installation
+        - Streamlit Cloud
+        - Other (please describe in the bug description)
+    validations:
+      required: true
+
+  - type: textarea
+    id: qips
+    attributes:
+      label: Affected QIP(s)
+      description: Name every quality-indicator procedure (QIP) involved in the problem, if any. Write "not sure" if you do not know.
+      placeholder: "for example the QIP name as shown in the QIP Machine"
+    validations:
+      required: false
+
+  - type: textarea
+    id: example-image
+    attributes:
+      label: Example image (optional)
+      description: |
+        If an example image helps to reproduce the problem, you may attach it here.
+        Do not upload images you may not share. Please describe the image instead if you cannot share it.
+    validations:
+      required: false
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: Relevant log output
+      description: Paste any error messages or console output. This will be formatted as code automatically.
+      render: shell
+    validations:
+      required: false
