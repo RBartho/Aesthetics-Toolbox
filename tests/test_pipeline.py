@@ -482,3 +482,58 @@ def test_image_within_limit_loads(monkeypatch):
 
 def test_nan_is_kept_by_custom_round():
     assert math.isnan(float(results.custom_round(float("nan"))))
+
+
+# ---- hardening ------------------------------------------------------------
+
+
+@pytest.mark.parametrize("fmt", ["GIF", "PPM", "ICO", "TGA", "EPS", "SGI"])
+def test_only_expected_image_formats_are_decoded_whatever_the_file_is_called(tmp_path, fmt):
+    disguised = tmp_path / "picture.png"
+    Image.new("RGB", (32, 32), "red").save(disguised, format=fmt)
+    with pytest.raises(Image.UnidentifiedImageError):
+        pipeline.load_image(disguised)
+    assert pipeline.process_image(disguised, "picture.png", ["Aspect ratio"], pipeline.QIPParams()).error
+
+
+@pytest.mark.parametrize("fmt", ["JPEG", "PNG", "TIFF", "BMP", "WEBP", "MPO"])
+def test_expected_image_formats_still_open(tmp_path, fmt):
+    path = tmp_path / "picture.bin"
+    Image.new("RGB", (32, 32), "red").save(path, format=fmt)
+    assert pipeline.load_image(path).size == (32, 32)
+
+
+def test_parallel_loads_leave_the_global_pillow_limit_alone():
+    import io
+    import threading
+
+    buffer = io.BytesIO()
+    Image.new("RGB", (8, 8)).save(buffer, "PNG")
+    before = Image.MAX_IMAGE_PIXELS
+
+    def work():
+        for _ in range(300):
+            pipeline.load_image(io.BytesIO(buffer.getvalue())).close()
+
+    threads = [threading.Thread(target=work) for _ in range(8)]
+    for thread in threads:
+        thread.start()
+    for thread in threads:
+        thread.join()
+    assert Image.MAX_IMAGE_PIXELS == before
+
+
+@pytest.mark.parametrize("raw", ["inf", "1e999", "nan", "-5", "abc"])
+def test_malformed_pixel_limit_is_an_error_not_unlimited(monkeypatch, raw):
+    monkeypatch.setenv(pipeline.MAX_IMAGE_PIXELS_ENV, raw)
+    with pytest.raises(ValueError):
+        pipeline.max_image_pixels()
+
+
+@pytest.mark.parametrize(
+    "kwargs",
+    [{"phog_resize": 10**12}, {"phog_bins": 10**9}, {"sparseness_partitions": 127}, {"variability_partitions": 10**9}],
+)
+def test_parameters_that_would_exhaust_memory_are_rejected(kwargs):
+    with pytest.raises(ValueError):
+        pipeline.QIPParams(**kwargs)

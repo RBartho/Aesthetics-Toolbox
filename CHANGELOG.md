@@ -110,6 +110,18 @@ on a 1024x768 image), with identical results; see `docs/performance.md`.
   page.
 - The development container no longer starts Streamlit with CORS and XSRF
   protection disabled.
+- Only JPEG, PNG, TIFF, BMP and WebP files are decoded. Pillow chooses the
+  decoder from the content of a file, so a renamed file could reach any of
+  its more than 40 decoders, including EPS (Ghostscript). Files in other
+  formats now get the "could not be processed" row.
+- Upper bounds for the PHOG resize target, the number of PHOG bins and the
+  number of partitions, so that a parameter cannot request gigabytes of
+  memory. A malformed or negative `AT_MAX_IMAGE_PIXELS` is an error instead
+  of switching the limit off.
+- Zip entries of the preprocessing page no longer take directory parts or
+  drive letters from the names of uploaded files.
+- The CNN weights are parsed from the same bytes whose checksum was verified;
+  setting the pixel limit is safe with several sessions in parallel.
 
 ### Fixed
 

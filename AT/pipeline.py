@@ -22,7 +22,9 @@ triple and the Fourier (sigma, slope) pair per parameter set.
 
 from __future__ import annotations
 
+import math
 import os
+import threading
 import warnings
 from collections.abc import Callable, Hashable, Iterable, Sequence
 from dataclasses import dataclass
@@ -58,6 +60,26 @@ __all__ = [
 DEFAULT_MAX_IMAGE_PIXELS = 200_000_000
 MAX_IMAGE_PIXELS_ENV = "AT_MAX_IMAGE_PIXELS"
 
+#: Image formats that are decoded. Pillow chooses the decoder from the file's
+#: content, not from its name, and knows more than 40 formats (EPS, which runs
+#: Ghostscript, PSD, FITS, WMF, ...). A renamed file would otherwise reach any
+#: of those decoders. MPO is the multi-picture JPEG that some cameras write.
+ALLOWED_IMAGE_FORMATS = ("JPEG", "MPO", "PNG", "TIFF", "BMP", "WEBP")
+
+#: Upper bounds for user-set parameters; far above any meaningful value, low
+#: enough that a typo or a hostile request cannot ask for gigabytes of memory.
+MAX_PARTITIONS = 126  # the CNN response map has 126 x 126 positions
+MAX_PHOG_BINS = 3600
+
+
+def _decodable_formats() -> list[str]:
+    """The allowed formats this Pillow build can read (Pillow registers its decoders lazily)."""
+    Image.init()
+    return [name for name in ALLOWED_IMAGE_FORMATS if name in Image.OPEN]
+
+
+_PILLOW_LIMIT_LOCK = threading.Lock()  # Pillow's pixel limit is a process-wide global
+
 ImageSource = Union[str, "os.PathLike[str]", IO[bytes]]
 
 HIGH_BIT_DEPTH_MODES = frozenset({"I;16", "I;16B", "I;16L", "I;16N", "I", "F"})
@@ -76,10 +98,13 @@ def max_image_pixels() -> int | None:
     if not raw:
         return DEFAULT_MAX_IMAGE_PIXELS
     try:
-        limit = int(float(raw))
-    except ValueError as exc:
-        raise ValueError(f"{MAX_IMAGE_PIXELS_ENV} must be a number of pixels, got {raw!r}") from exc
-    return limit if limit > 0 else None
+        value = float(raw)
+    except ValueError:
+        value = math.nan
+    if not math.isfinite(value) or value < 0:
+        # a typo must not silently switch the limit off: only an explicit 0 does
+        raise ValueError(f"{MAX_IMAGE_PIXELS_ENV} must be a number of pixels (0 = no limit), got {raw!r}")
+    return int(value) or None
 
 
 def load_image(source: ImageSource) -> Image.Image:
@@ -90,19 +115,22 @@ def load_image(source: ImageSource) -> Image.Image:
     message for over-limit images.
     """
     limit = max_image_pixels()
-    previous = Image.MAX_IMAGE_PIXELS  # Pillow's limit is process-wide: set it only while opening
-    Image.MAX_IMAGE_PIXELS = limit
-    try:
-        with warnings.catch_warnings():
-            warnings.simplefilter("ignore", Image.DecompressionBombWarning)
-            image = Image.open(source)
-    except Image.DecompressionBombError as exc:
-        raise ImageTooLargeError(
-            f"Image exceeds the limit of {limit:,} pixels. Raise it with the environment variable "
-            f"{MAX_IMAGE_PIXELS_ENV} if you really need to process it."
-        ) from exc
-    finally:
-        Image.MAX_IMAGE_PIXELS = previous
+    # Pillow's limit is process-wide. It is changed only while the header is read,
+    # under a lock, so that parallel sessions of the app cannot leave it altered.
+    with _PILLOW_LIMIT_LOCK:
+        previous = Image.MAX_IMAGE_PIXELS
+        Image.MAX_IMAGE_PIXELS = limit
+        try:
+            with warnings.catch_warnings():
+                warnings.simplefilter("ignore", Image.DecompressionBombWarning)
+                image = Image.open(source, formats=_decodable_formats())
+        except Image.DecompressionBombError as exc:
+            raise ImageTooLargeError(
+                f"Image exceeds the limit of {limit:,} pixels. Raise it with the environment variable "
+                f"{MAX_IMAGE_PIXELS_ENV} if you really need to process it."
+            ) from exc
+        finally:
+            Image.MAX_IMAGE_PIXELS = previous
     width, height = image.size
     if limit is not None and width * height > limit:
         image.close()
@@ -145,6 +173,17 @@ class QIPParams:
         ):
             if getattr(self, name) < 1:
                 raise ValueError(f"{name} must be at least 1, got {getattr(self, name)}")
+        for name in ("sparseness_partitions", "variability_partitions"):
+            if getattr(self, name) > MAX_PARTITIONS:
+                raise ValueError(f"{name} must be at most {MAX_PARTITIONS}, got {getattr(self, name)}")
+        if self.phog_bins > MAX_PHOG_BINS:
+            raise ValueError(f"phog_bins must be at most {MAX_PHOG_BINS}, got {self.phog_bins}")
+        limit = max_image_pixels()
+        if limit is not None and self.phog_resize > limit:
+            raise ValueError(
+                f"phog_resize must not exceed the pixel limit of {limit:,} ({MAX_IMAGE_PIXELS_ENV}), "
+                f"got {self.phog_resize:,}"
+            )
         if self.cycles_min >= self.cycles_max:
             raise ValueError("cycles_min must be smaller than cycles_max")
         if self.phog_resize != -1 and self.phog_resize < 1:

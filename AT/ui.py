@@ -192,6 +192,19 @@ def unreadable_files_message(problems: Sequence[tuple[str, str]]) -> str:
     )
 
 
+def safe_stem(upload_name: str) -> str:
+    """File name stem of an upload that is safe as a zip entry name on every system.
+
+    The name comes from the HTTP request, not from the file system: it may
+    contain directories in either slash style, a drive letter or control
+    characters, which some unzip tools would follow out of the target folder.
+    """
+    name = upload_name.replace("\\", "/").rsplit("/", 1)[-1]
+    stem = name.rsplit(".", 1)[0] if "." in name.strip(".") else name
+    stem = "".join("_" if (char in '<>:"|?*' or ord(char) < 32) else char for char in stem).strip(" .")
+    return stem or "image"
+
+
 def unique_png_names(stems: Iterable[str]) -> list[str]:
     """Zip entry names ``<stem>.png`` that are unique (``a.png``, ``a_1.png``, ...) in the order given.
 

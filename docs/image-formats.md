@@ -8,6 +8,7 @@ in mind. For other files:
 
 | File | What happens | Consequence |
 |---|---|---|
+| Formats other than JPEG, PNG, TIFF, BMP, WebP | Not decoded, even if the file name ends in `.png` or `.jpg`; the row reports that the image could not be processed. | Convert such files first. |
 | Greyscale image | Converted to RGB with three equal channels. | Colour properties are computed but carry no information; the column `gray_scale` is 1. |
 | Transparency (RGBA, LA) | The alpha channel is dropped, not blended with a background. | Fully transparent areas keep whatever colour is stored in them. Flatten such images first. |
 | CMYK JPEG | Converted with Pillow's simple formula, without colour management. | Colours differ from what a colour-managed viewer shows. Convert to sRGB first. |

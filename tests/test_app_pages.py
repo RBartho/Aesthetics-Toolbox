@@ -224,3 +224,20 @@ def test_same_stem_does_not_overwrite_zip_entries(tmp_path):
         assert archive.namelist() == ["a.png", "a_1.png"]
         assert Image.open(io.BytesIO(archive.read("a.png"))).size == (49, 31)  # from a.jpg
         assert Image.open(io.BytesIO(archive.read("a_1.png"))).size == (50, 37)  # from a.png
+
+
+@pytest.mark.parametrize(
+    ("upload_name", "stem"),
+    [
+        ("photo.jpg", "photo"),
+        ("..\\..\\Startup\\evil.jpg", "evil"),
+        ("../../evil.jpg", "evil"),
+        ("C:\\x\\y.tiff", "y"),
+        ("a:b?.png", "a_b_"),
+        ("...", "image"),
+        ("no_extension", "no_extension"),
+        ("archive.tar.png", "archive.tar"),
+    ],
+)
+def test_zip_entry_names_cannot_leave_the_target_folder(upload_name, stem):
+    assert ui.safe_stem(upload_name) == stem

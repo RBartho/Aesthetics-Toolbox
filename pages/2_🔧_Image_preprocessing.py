@@ -2,7 +2,6 @@
 
 import io
 import math
-from pathlib import Path
 from zipfile import ZipFile
 
 import streamlit as st
@@ -248,7 +247,7 @@ if st.session_state.get("params_resizing_submitted", None):
                                 "(environment variable AT_MAX_IMAGE_PIXELS); choose a smaller target size"
                             )
                         img_resized = resize_one(img_pil, resizing_selectbox, params)
-                        name_images_pairs.append([Path(file.name).stem, img_resized])
+                        name_images_pairs.append([ui.safe_stem(file.name), img_resized])
                     except Exception as error:  # noqa: BLE001 - report the file, keep going
                         failed.append(f"{file.name}: {error}")
                     my_bar.progress(int((n + 1) / len(upload_file) * 100))

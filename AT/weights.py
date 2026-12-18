@@ -8,9 +8,11 @@ loaded with ``allow_pickle=False`` and verified against a SHA-256 digest, so a
 tampered or corrupted file is rejected instead of being executed or silently
 changing results.
 """
+
 from __future__ import annotations
 
 import hashlib
+import io
 from functools import lru_cache
 from pathlib import Path
 
@@ -42,14 +44,13 @@ def load_alexnet_conv1() -> tuple[np.ndarray, np.ndarray]:
             f"({digest}); expected {WEIGHTS_SHA256}. Restore the file from the repository."
         )
 
-    with np.load(WEIGHTS_FILE, allow_pickle=False) as archive:
+    # parse the bytes that were just verified, not the file a second time
+    with np.load(io.BytesIO(raw), allow_pickle=False) as archive:
         kernel = archive["kernel"]
         bias = archive["bias"]
 
     if kernel.shape != (11, 11, 3, 96) or bias.shape != (96,):
-        raise WeightsIntegrityError(
-            f"CNN weights have unexpected shapes {kernel.shape} and {bias.shape}."
-        )
+        raise WeightsIntegrityError(f"CNN weights have unexpected shapes {kernel.shape} and {bias.shape}.")
     kernel.setflags(write=False)
     bias.setflags(write=False)
     return kernel, bias
