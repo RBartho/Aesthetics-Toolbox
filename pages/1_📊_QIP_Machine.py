@@ -35,6 +35,11 @@ if st.session_state.get("upload_signature") != upload_signature:  # other files:
     st.session_state.pop("qip_download", None)
 
 
+def current_context(keys: list[str], params: pipeline.QIPParams | None) -> tuple:
+    """What a stored result belongs to: the uploads, the committed QIP selection and the parameters."""
+    return (tuple(upload_signature), tuple(keys), params)
+
+
 def render_checkboxes(select_all: bool) -> dict[str, bool]:
     """Draw the QIP checkboxes from the registry and return ``{key: checked}``."""
     columns = st.columns(NUM_COLUMNS)
@@ -136,7 +141,7 @@ def format_remaining(start: float, completed: int, total: int) -> tuple[str, str
     return str(minutes // 60), str(minutes % 60)
 
 
-def run_calculation(files, keys: list[str], params: pipeline.QIPParams, zip_name: str) -> None:
+def run_calculation(files, keys: list[str], params: pipeline.QIPParams, zip_name: str, context: tuple) -> None:
     """Process all uploaded files with a progress display and store the zip for download."""
     header = results.header_row(registry.columns_for(keys))
     placeholder = st.empty()
@@ -176,13 +181,18 @@ def run_calculation(files, keys: list[str], params: pipeline.QIPParams, zip_name
         "name": zip_name,
         "failed": [(outcome.name, outcome.error) for outcome in outcomes if not outcome.ok],
         "color_profile": any(outcome.has_icc_profile for outcome in outcomes),
+        "high_bit_depth": [outcome.name for outcome in outcomes if outcome.has_high_bit_depth],
+        "context": context,
     }
 
 
-def show_download() -> None:
-    """Show the outcome of the last calculation, if any."""
+def show_download(context: tuple) -> None:
+    """Show the outcome of the last calculation, if it belongs to the current uploads, selection and parameters."""
     download = st.session_state.get("qip_download")
     if not download:
+        return
+    if download.get("context") != context:  # selection or parameters changed since: the stored zip would mislead
+        st.session_state.pop("qip_download", None)
         return
     if download["color_profile"]:
         st.warning(
@@ -190,6 +200,15 @@ def show_download() -> None:
             "images have the same color profile as this may affect the QIP results.",
             icon="⚠️",
         )
+    if download["high_bit_depth"]:
+        st.warning(
+            f"{len(download['high_bit_depth'])} image(s) have more than 8 bits per channel. The toolbox converts "
+            "them by clipping, not scaling, so their QIP values are not meaningful. "
+            "Convert such images to 8 bit first.",
+            icon="⚠️",
+        )
+        with st.expander("Show images with more than 8 bits per channel"):
+            st.text("\n".join(download["high_bit_depth"]))
     if download["failed"]:
         st.warning(
             f"{len(download['failed'])} image(s) could not be processed. "
@@ -207,7 +226,12 @@ def show_download() -> None:
 
 if upload_file:
     st.write("Examples of loaded images:")
-    st.image(upload_file[:20], width=120)
+    # st.image decodes with plain PIL.Image.open, without our pixel limit: show only what passes the probe
+    thumbnails, unshown = ui.probe_uploads(upload_file[:20])
+    if thumbnails:
+        st.image(thumbnails, width=120)
+    if unshown:
+        st.warning(ui.unreadable_files_message(unshown), icon="⚠️")
 
     if has_large_files:
         st.warning(
@@ -262,8 +286,14 @@ if upload_file:
         st.divider()
         if st.button("**Run calculation**"):
             if selected_keys:
-                run_calculation(upload_file, selected_keys, params, zip_file_name.strip() or "results.zip")
+                run_calculation(
+                    upload_file,
+                    selected_keys,
+                    params,
+                    zip_file_name.strip() or "results.zip",
+                    current_context(selected_keys, params),
+                )
             else:
                 st.write("Select QIP(s) to compute first.")
 
-    show_download()
+    show_download(current_context(selected_keys, params))

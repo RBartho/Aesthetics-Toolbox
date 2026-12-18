@@ -5,10 +5,14 @@ This is the only module of the package (besides the pages) that imports Streamli
 
 from __future__ import annotations
 
+from collections.abc import Iterable, Sequence
 from pathlib import Path
+from typing import Any
 
 import streamlit as st
 from PIL import Image
+
+from AT import pipeline
 
 #: Root of the repository; images and data files are resolved from here, not from the working directory.
 REPO_ROOT = Path(__file__).resolve().parent.parent
@@ -118,3 +122,88 @@ def click_sub_params() -> None:
 def click_sub_params_resizing() -> None:
     """Remember that the resizing parameters are committed."""
     st.session_state.params_resizing_submitted = True
+
+
+# ---- uploads -------------------------------------------------------------------
+class _Borrowed:
+    """A file object lent to Pillow: reading and seeking pass through, ``close`` does nothing.
+
+    ``Image.close()`` closes the file object it was opened from, which would make the upload unusable.
+    """
+
+    def __init__(self, stream: Any):
+        self._stream = stream
+
+    def read(self, *args: Any) -> bytes:
+        return self._stream.read(*args)
+
+    def seek(self, *args: Any) -> int:
+        return self._stream.seek(*args)
+
+    def tell(self) -> int:
+        return self._stream.tell()
+
+    def close(self) -> None:
+        pass
+
+
+def probe_uploads(files: Iterable[Any]) -> tuple[list[Any], list[tuple[str, str]]]:
+    """Check uploaded files with a cheap size probe under the toolbox pixel limit.
+
+    Each file is opened through :func:`AT.pipeline.load_image` (which reads only the
+    header), its size and mode are read and it is closed again; the upload is rewound.
+    Images with more than 8 bits per channel are listed as problems too: Streamlit
+    fails when it makes a preview of them.
+    Returns ``(files that can be shown, [(name, reason), ...] for the others)``.
+    """
+    usable: list[Any] = []
+    problems: list[tuple[str, str]] = []
+    for file in files:
+        try:
+            image = pipeline.load_image(_Borrowed(file))
+            try:
+                deep = image.mode in pipeline.HIGH_BIT_DEPTH_MODES  # also reads the size: that is the probe
+            finally:
+                image.close()
+            if deep:  # Streamlit cannot encode these as a preview and would crash the page
+                problems.append((file.name, "more than 8 bits per channel, no preview"))
+            else:
+                usable.append(file)
+        except pipeline.ImageTooLargeError:
+            problems.append((file.name, "too large"))
+        except Exception:  # noqa: BLE001 - whatever is wrong with the file, it must not crash the page
+            problems.append((file.name, "cannot be read as an image"))
+        finally:
+            file.seek(0)
+    return usable, problems
+
+
+def _plain(text: str) -> str:
+    """File name as inert text inside a Streamlit markdown message (no links, emphasis or HTML)."""
+    return "".join("\\" + char if char in "\\`*_[]<>()#|~$&:" else char for char in text)
+
+
+def unreadable_files_message(problems: Sequence[tuple[str, str]]) -> str:
+    """Warning text naming the files that are not shown as thumbnails."""
+    listing = "; ".join(f"{_plain(name)} ({reason})" for name, reason in problems)
+    return (
+        f"{len(problems)} image(s) are not shown as thumbnails: {listing}. "
+        "They are still part of the calculation; images that cannot be processed get an error row in the CSV file."
+    )
+
+
+def unique_png_names(stems: Iterable[str]) -> list[str]:
+    """Zip entry names ``<stem>.png`` that are unique (``a.png``, ``a_1.png``, ...) in the order given.
+
+    Names are compared case-insensitively, as unzip tools on Windows and macOS do.
+    """
+    used: set[str] = set()
+    names: list[str] = []
+    for stem in stems:
+        candidate, number = stem, 0
+        while f"{candidate}.png".casefold() in used:
+            number += 1
+            candidate = f"{stem}_{number}"
+        used.add(f"{candidate}.png".casefold())
+        names.append(f"{candidate}.png")
+    return names

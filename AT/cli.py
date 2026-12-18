@@ -12,13 +12,16 @@ This module does not import Streamlit, pandas or tqdm.
 from __future__ import annotations
 
 import argparse
+import csv
 import importlib.util
 import multiprocessing
 import os
 import subprocess
 import sys
+from collections import Counter
 from collections.abc import Iterator, Sequence
 from concurrent.futures import ProcessPoolExecutor
+from concurrent.futures.process import BrokenProcessPool
 from pathlib import Path
 
 from AT import __version__, pipeline, registry, results
@@ -30,6 +33,10 @@ PARAMETER_FILE_SUFFIX = "_parameters_used_and_Toolbox_version.csv"
 
 class CLIError(Exception):
     """A user error that is reported as a one-line message (exit status 2)."""
+
+
+class BatchAborted(Exception):
+    """A batch stopped early (a worker process died). Rows already written are kept; exit status 1."""
 
 
 # ---- image discovery ---------------------------------------------------------
@@ -59,7 +66,7 @@ def collect_images(paths: Sequence[str], recursive: bool = False) -> list[tuple[
 
     ordered = sorted(found.items(), key=lambda item: str(item[0]))
     names = [results.sanitize_filename(name) for _, name in ordered]
-    duplicates = sorted({name for name in names if names.count(name) > 1})
+    duplicates = sorted(name for name, count in Counter(names).items() if count > 1)
     if duplicates:
         raise CLIError(
             "Several images would get the same name in the result file: "
@@ -242,6 +249,28 @@ def iter_results(
         yield from pool.map(_process_task, tasks, chunksize=1)
 
 
+def check_resumable_parameters(sidecar: Path, expected: list[list[str]], output: Path) -> None:
+    """Refuse to continue ``output`` if its parameter file differs from the rows this run would write."""
+    hint = "Use another output file or --overwrite."
+    if not sidecar.is_file():
+        raise CLIError(
+            f"Cannot resume {output}: the parameter file {sidecar.name} is missing, so it is unknown how the "
+            f"existing rows were calculated. {hint}"
+        )
+    with open(sidecar, newline="", encoding="utf-8") as handle:
+        found = [row for row in csv.reader(handle)]
+    for number in range(max(len(found), len(expected))):
+        old = found[number] if number < len(found) else None
+        new = expected[number] if number < len(expected) else None
+        if old != new:
+            describe = lambda row: ",".join(row) if row is not None else "(nothing)"  # noqa: E731
+            raise CLIError(
+                f"Cannot resume {output}: it was calculated with other parameters or another toolbox version. "
+                f"First difference in {sidecar.name}, line {number + 1}: existing '{describe(old)}', "
+                f"this run '{describe(new)}'. {hint}"
+            )
+
+
 def run_batch(
     images: Sequence[tuple[str, Path]],
     output: str | os.PathLike[str],
@@ -259,7 +288,11 @@ def run_batch(
     ``resume`` an existing result file is continued and images already listed
     in it are skipped. Progress goes to stderr. Returns the failed images.
     Raises :class:`CLIError` if the output file exists and neither ``resume``
-    nor ``overwrite`` is set, or if a file to resume has different columns.
+    nor ``overwrite`` is set, or if a file to resume has different columns or
+    was calculated with other parameters or another toolbox version (judged by
+    its parameter file, which is left untouched on resume). Raises
+    :class:`BatchAborted` if a worker process dies; finished rows stay in the
+    file and the run can be continued with ``resume``.
     """
     output = Path(output)
     keys = list(keys)
@@ -272,6 +305,8 @@ def run_batch(
                     f"{output} was written with different QIPs or parameters (its columns do not match). "
                     "Use the same QIPs as before, or another output file."
                 )
+            sidecar = output.with_name(output.stem + PARAMETER_FILE_SUFFIX)
+            check_resumable_parameters(sidecar, results.parameter_rows(params, keys, __version__), output)
             results.drop_incomplete_last_row(output)
             done = results.read_processed_names(output)
             images = [(name, path) for name, path in images if name not in done]
@@ -279,8 +314,9 @@ def run_batch(
         elif not overwrite:
             raise CLIError(f"{output} already exists. Use --resume to continue it or --overwrite to replace it.")
 
-    sidecar = output.with_name(output.stem + PARAMETER_FILE_SUFFIX)
-    sidecar.write_text(results.parameters_csv_text(params, keys, __version__), encoding="utf-8")
+    if not append:
+        sidecar = output.with_name(output.stem + PARAMETER_FILE_SUFFIX)
+        sidecar.write_text(results.parameters_csv_text(params, keys, __version__), encoding="utf-8")
 
     jobs = jobs if jobs > 0 else (os.cpu_count() or 1)
     tasks = [(name, str(path), keys, params) for name, path in images]
@@ -288,13 +324,38 @@ def run_batch(
     total = len(tasks)
     print(f"Calculating {len(keys)} QIP(s) for {total} image(s) with {jobs} job(s).", file=sys.stderr)
 
+    high_bit_depth: list[str] = []
+    finished = 0
     with results.ResultsWriter(output, header, excel_hint=excel_hint, append=append) as writer:
-        for number, outcome in enumerate(iter_results(tasks, jobs), start=1):
-            writer.write_row(outcome.row)
-            print(f"[{number}/{total}] {outcome.name} {'ok' if outcome.ok else 'FAILED'}", file=sys.stderr, flush=True)
-            if not outcome.ok:
-                failed.append(outcome)
-                print(f"    {outcome.error}", file=sys.stderr)
+        try:
+            for number, outcome in enumerate(iter_results(tasks, jobs), start=1):
+                writer.write_row(outcome.row)
+                finished = number
+                print(
+                    f"[{number}/{total}] {outcome.name} {'ok' if outcome.ok else 'FAILED'}", file=sys.stderr, flush=True
+                )
+                if not outcome.ok:
+                    failed.append(outcome)
+                    print(f"    {outcome.error}", file=sys.stderr)
+                if outcome.has_high_bit_depth:
+                    high_bit_depth.append(outcome.name)
+                    print(
+                        f"    WARNING: {outcome.name} has more than 8 bits per channel (clipped, see below).",
+                        file=sys.stderr,
+                    )
+        except BrokenProcessPool:
+            raise BatchAborted(
+                f"A worker process died (probably out of memory) after {finished} of {total} image(s) were finished. "
+                f"The finished rows are kept in {output}. Continue the run with --resume; "
+                "fewer --jobs need less memory."
+            ) from None
+
+    if high_bit_depth:
+        print(
+            f"WARNING: {len(high_bit_depth)} image(s) have more than 8 bits per channel. The toolbox converts them "
+            "by clipping, not scaling, so their QIP values are not meaningful. Convert such images to 8 bit first.",
+            file=sys.stderr,
+        )
 
     if failed:
         print(f"{len(failed)} of {total} image(s) could not be processed.", file=sys.stderr)
@@ -360,6 +421,9 @@ def main(argv: Sequence[str] | None = None) -> int:
     except CLIError as error:
         print(f"aesthetics-toolbox: error: {error}", file=sys.stderr)
         return 2
+    except BatchAborted as error:
+        print(f"aesthetics-toolbox: {error}", file=sys.stderr)
+        return 1
     except pipeline.WeightsIntegrityError as error:
         print(f"aesthetics-toolbox: error: {error}", file=sys.stderr)
         return 2
