@@ -34,7 +34,8 @@ the version.
   on the processor: x86 processors happen to produce the intended bin, ARM
   processors put all those pairs into bin 0. On Apple Silicon Macs the
   2nd-order entropy therefore differed from the values obtained on Intel/AMD
-  machines and on Streamlit Cloud (by 0.06 % to 16 % on five test images).
+  machines and on Streamlit Cloud (by 0.05 % to 9 % on the five test images,
+  measured by emulating the ARM cast in the original code).
   The bins are now computed the same way on every processor, with the x86
   result. Nothing changes on x86.
 
