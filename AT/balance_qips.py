@@ -157,6 +157,32 @@ def DCM(img_gray):
     return rdist, htmp, vtmp
 
 
+def _row_weights(n_rows, n1):
+    '''Weights 1 + j / n1 for j = 0 .. n_rows-1 (helper for Mirror_symmetry).'''
+    if n_rows > 0 and n1 == 0:
+        # The original loop evaluated j / n1 with Python ints and failed here
+        # (images with 2 or 3 rows/columns); keep that behaviour.
+        raise ZeroDivisionError('division by zero')
+    return 1 + np.arange(n_rows) / n1 if n_rows > 0 else np.zeros(0)
+
+
+def _weighted_row_sum(products, weights):
+    '''sum over j, i of products[j, i] * weights[j] (helper for Mirror_symmetry).'''
+    return np.sum(np.sum(products, axis=1) * weights)
+
+
+def _diagonal_symmetry_sum(BW):
+    '''
+    sum over i = 1 .. height-1 and j = 0 .. i-1 of
+        BW[i, j] * BW[j, i] * (1 + (j+1) / i)
+    i.e. every pixel below the main diagonal against its mirror pixel above it,
+    weighted by its distance from the left edge relative to the row (helper
+    for Mirror_symmetry).
+    '''
+    i, j = np.tril_indices(BW.shape[0], -1)
+    return np.sum((BW[i, j] * BW[j, i]) * (1 + (j + 1) / i))
+
+
 def Mirror_symmetry(img_gray):
     '''
     Calculates the "Mirror symmetry" QIP from Ronald Huebner Group
@@ -191,11 +217,11 @@ def Mirror_symmetry(img_gray):
     n1 = h2 - 1 # why?
     
     
-    sym = 0
-    for i in range(width):
-        for j in range(h2):
-            #print(i,j, sym)
-            sym += (BW[j, i] * BW[ (height-1) - (j), i]) * (1 + j / n1)
+    # sym = sum over rows j < h2 and columns i of
+    #       BW[j, i] * BW[height-1-j, i] * (1 + j / n1)
+    # (row j against its mirror row; the weight depends on j only, so the
+    # products are first summed over i per row).
+    sym = _weighted_row_sum(BW[:h2] * BW[::-1][:h2], _row_weights(h2, n1))
     Sh = sym * (2 / (3 * width * h2))
 
     # Vertical axis of reflection (horizontal reflection)
@@ -205,32 +231,20 @@ def Mirror_symmetry(img_gray):
         w2 = (width - 1) // 2
     n1 = w2 - 1
     
-    sym = 0
-    for i in range(height):
-        for j in range(w2):
-            sym += (BW[i, j] * BW[i, (width-1) - j]) * (1 + j / n1)
+    # Same as above with columns: column j against its mirror column.
+    BW_cols = BW.T
+    sym = _weighted_row_sum(BW_cols[:w2] * BW_cols[::-1][:w2], _row_weights(w2, n1))
     Sv = sym * (2 / (3 * height * w2))
 
     if width == height:
         # Major diagonal of reflection (ONLY FOR SQUARES)
-        sym = 0
-        n = 1  # Pixels until diagonal
-        for i in range(1,height):
-            for j in range(n):
-                #print(i,j,n)
-                sym += (BW[i, j] * BW[j, i]) * (1 + (j+1) / n)
-            n += 1
+        sym = _diagonal_symmetry_sum(BW)
             
         Smd = sym * (2 / (3 * height * (width - 1) / 2))
             
         # Minor diagonal of reflection (ONLY FOR SQUARES)
         BW = rotate(BW, 90)
-        sym = 0
-        n = 1  # Pixels until diagonal
-        for i in range(1, height):
-            for j in range(n):
-                sym += (BW[i, j] * BW[j, i]) * (1 + (j+1) / n)
-            n += 1
+        sym = _diagonal_symmetry_sum(BW)
         Sad = sym * (2 / (3 * height * (width - 1) / 2))
 
         ms = ((Sh + Sv + Smd + Sad) / 4) * 100
