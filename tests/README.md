@@ -35,7 +35,10 @@ python -m pytest -k "fourier"           # one family while working on it
 
 - **Other platforms.** The values were produced on Linux x86-64. CI runs the
   golden master on Windows and macOS (Apple Silicon) with a tolerance of 1e-6,
-  for information. The comparisons with the frozen original
+  for information. State of December 2026: Windows reproduces all 253 values;
+  Apple Silicon reproduces 250, the other three differ by at most 0.2 %
+  (PHOG with the resize option on the two synthetic images with flat areas,
+  edge-orientation entropy on the shapes image by 0.02 %). The comparisons with the frozen original
   (`test_equivalence_cnn.py`, `test_equivalence_eoe.py`) run on x86-64 only:
   the original edge-orientation code gives different values on ARM (it casts
   negative floats to unsigned integers; fixed in `AT/edge_entropy_qips.py`,
