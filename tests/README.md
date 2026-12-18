@@ -30,3 +30,17 @@ python -m pytest -k "fourier"           # one family while working on it
 3. The reference belongs to the dependency versions recorded in its
    `_environment` block. Other versions of scikit-image, SciPy or Pillow may
    legitimately differ in late decimals.
+
+## Pipeline, command line and app tests
+
+| File | Purpose |
+|---|---|
+| `test_pipeline.py` | Rounding, CSV output, flags, parameter variants against `reference.json`, the Fourier/PHOG bin regression, error rows and the pixel limit. The full "all QIPs" rows are compared with `golden/gui_rows_all_qips.json` |
+| `test_cli.py` | `python -m AT` as a subprocess: output format, `--jobs`, `--resume`, `list-qips`, `--version`, exit codes |
+| `test_app_smoke.py` | Every Streamlit page runs (`streamlit.testing.v1.AppTest`); the QIP Machine runs end to end with uploaded images |
+| `test_import_hygiene.py` | Importing the `AT` modules does not import Streamlit |
+
+```shell
+python -m pytest -q -n 2                # everything
+python -m pytest -q -m "not golden"     # fast tests only
+```
