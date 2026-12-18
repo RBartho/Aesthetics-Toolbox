@@ -18,13 +18,14 @@ path). The columns are ``img_file``, the selected QIPs in the order of
 ``external_color_profile_found``. Next to each CSV file a second file lists the
 parameters and the toolbox version. Rows are written as soon as an image is
 finished. If a CSV file already exists, the script continues it and skips the
-images that are already listed.
+images that are already listed, provided it was calculated with the same parameters and toolbox version
+(otherwise the script stops with a message: use another file name or delete the old result files).
 """
 
 import os
 
 from AT import registry
-from AT.cli import CLIError, collect_images, run_batch
+from AT.cli import BatchAborted, CLIError, collect_images, run_batch
 from AT.pipeline import QIPParams
 
 ########################################## settings ##################################################
@@ -99,7 +100,7 @@ def main() -> None:
             images = collect_images([image_folder], recursive=True)
             os.makedirs(results_path, exist_ok=True)
             failed = run_batch(images, os.path.join(results_path, csv_name), keys, params, jobs=jobs, resume=True)
-        except CLIError as error:
+        except (CLIError, BatchAborted) as error:
             raise SystemExit(f"Error: {error}") from None
         for result in failed:
             print("############  ", result.name, "  an error occured. QIPs for file not calculated!")

@@ -178,3 +178,128 @@ def test_all_expands_to_the_qip_machine_selection():
     assert cli.parse_qip_selection("all") == cli.registry.all_keys()
     assert cli.parse_qip_selection("Luminance entropy, Aspect ratio") == ["Lightness entropy", "Aspect ratio"]
     assert "Slope Mather" in cli.parse_qip_selection("all,Slope Mather")
+
+
+# ---- resume only continues runs with the same parameters ---------------------------------------------------------
+SIDECAR = "_parameters_used_and_Toolbox_version.csv"
+
+
+def test_resume_refuses_other_parameters_and_keeps_files(tmp_path):
+    images = copy_images(tmp_path / "images", sorted(IMAGE_FILES)[:2])
+    out = tmp_path / "s.csv"
+    run_cli("qips", str(images), "-o", str(out), "--qips", "Slope")
+    sidecar = tmp_path / ("s" + SIDECAR)
+    before = (out.read_bytes(), sidecar.read_bytes())
+    copy_images(images, sorted(IMAGE_FILES))
+    done = run_cli("qips", str(images), "-o", str(out), "--qips", "Slope", "--bin-size", "8", "--resume", check=False)
+    assert done.returncode == 2
+    assert "Fourier Slope Redies width of bins:" in done.stderr  # names the first differing line
+    assert "--overwrite" in done.stderr and "another output file" in done.stderr
+    assert (out.read_bytes(), sidecar.read_bytes()) == before
+
+
+def test_resume_refuses_other_toolbox_version(tmp_path, monkeypatch):
+    images = copy_images(tmp_path / "images", sorted(IMAGE_FILES)[:1])
+    out = tmp_path / "s.csv"
+    run_cli("qips", str(images), "-o", str(out), "--qips", "Aspect ratio")
+    sidecar = tmp_path / ("s" + SIDECAR)
+    sidecar.write_text(sidecar.read_text().replace(AT.__version__, "0.0.1"))
+    with pytest.raises(cli.CLIError, match="line 1"):
+        cli.run_batch(cli.collect_images([str(images)]), out, ["Aspect ratio"], cli.pipeline.QIPParams(), resume=True)
+
+
+def test_resume_refuses_without_parameter_file(tmp_path):
+    images = copy_images(tmp_path / "images", sorted(IMAGE_FILES)[:1])
+    out = tmp_path / "s.csv"
+    run_cli("qips", str(images), "-o", str(out), "--qips", "Aspect ratio")
+    (tmp_path / ("s" + SIDECAR)).unlink()
+    done = run_cli("qips", str(images), "-o", str(out), "--qips", "Aspect ratio", "--resume", check=False)
+    assert done.returncode == 2
+    assert "parameter file" in done.stderr and "missing" in done.stderr
+
+
+def test_resume_does_not_rewrite_the_parameter_file(tmp_path):
+    images = copy_images(tmp_path / "images", sorted(IMAGE_FILES)[:1])
+    out = tmp_path / "s.csv"
+    run_cli("qips", str(images), "-o", str(out), "--qips", "Aspect ratio")
+    sidecar = tmp_path / ("s" + SIDECAR)
+    os_stat = sidecar.stat().st_mtime_ns
+    copy_images(images, sorted(IMAGE_FILES))
+    run_cli("qips", str(images), "-o", str(out), "--qips", "Aspect ratio", "--resume")
+    assert sidecar.stat().st_mtime_ns == os_stat
+
+
+def test_script_reports_resume_conflict_as_message(tmp_path, monkeypatch):
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location("qip_machine_script", REPO_ROOT / "QIP_machine_script.py")
+    script = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(script)
+    images = copy_images(tmp_path / "images", sorted(IMAGE_FILES)[:1])
+    monkeypatch.setattr(script, "results_path", str(tmp_path / "res"))
+    monkeypatch.setattr(script, "datasets", [("r.csv", str(images))])
+    monkeypatch.setattr(script, "qip_switches", {"Slope Redies": True})
+    script.main()
+    monkeypatch.setattr(script, "params", cli.pipeline.QIPParams(bin_size=8))
+    with pytest.raises(SystemExit) as stop:
+        script.main()
+    assert "Fourier Slope Redies width of bins" in str(stop.value)
+
+
+# ---- a dying worker ----------------------------------------------------------------------------------------------
+CRASH_NAME = "pink_color_400x300.png"
+
+
+def crashing_task(task):
+    """Worker replacement: the process dies hard for one image (module level so that it can be pickled)."""
+    import os
+
+    if task[0] == CRASH_NAME:
+        os._exit(1)
+    return cli.pipeline.process_image(task[1], task[0], task[2], task[3])
+
+
+def test_worker_crash_keeps_rows_and_explains_how_to_continue(tmp_path, monkeypatch, capsys):
+    out = tmp_path / "r.csv"
+    argv = ["qips", str(DATA_DIR), "-o", str(out), "--qips", "Aspect ratio", "--jobs", "2"]
+    monkeypatch.setattr(cli, "_process_task", crashing_task)
+    assert cli.main(argv) == 1
+    stderr = capsys.readouterr().err
+    assert "Traceback" not in stderr
+    assert "--resume" in stderr and "fewer --jobs" in stderr and "finished" in stderr
+    lines = out.read_text().splitlines()
+    assert lines[0].startswith("img_file")
+    assert len(lines) - 1 < len(IMAGE_FILES)  # the crashed image has no row
+    assert CRASH_NAME not in {line.split(",")[0] for line in lines}
+
+    monkeypatch.undo()
+    assert cli.main([*argv, "--resume"]) == 0
+    assert [row[0] for row in csv.reader(out.read_text().splitlines()[1:])] == sorted(IMAGE_FILES)
+
+
+# ---- duplicate-name check ----------------------------------------------------------------------------------------
+def test_duplicate_check_is_linear(tmp_path):
+    import time
+
+    root = tmp_path / "many"
+    root.mkdir()
+    for number in range(20000):
+        (root / f"{number}.png").touch()
+    started = time.perf_counter()
+    assert len(cli.collect_images([str(root)])) == 20000
+    assert time.perf_counter() - started < 3  # was about 6 s with the quadratic check on the reference machine
+
+
+# ---- high bit depth ----------------------------------------------------------------------------------------------
+def test_cli_warns_about_high_bit_depth_images(tmp_path):
+    import numpy as np
+    from PIL import Image
+
+    images = copy_images(tmp_path / "images", ["tiny_color_97x61.png"])
+    Image.fromarray(np.full((20, 30), 40000, dtype=np.uint16)).save(images / "deep.png")
+    done = run_cli("qips", str(images), "-o", str(tmp_path / "r.csv"), "--qips", "Aspect ratio")
+    lines = [line for line in done.stderr.splitlines() if "more than 8 bits" in line]
+    assert any("deep.png" in line for line in lines)
+    assert not any("tiny_color" in line for line in lines)
+    assert "1 image(s) have more than 8 bits per channel" in done.stderr
+    assert "Convert such images to 8 bit first" in done.stderr
