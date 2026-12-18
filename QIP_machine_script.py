@@ -7,7 +7,7 @@ import pandas as pd
 from tqdm import tqdm
 
 ### custom import
-from AT import balance_qips, CNN_qips, color_and_simple_qips, edge_entropy_qips, fourier_qips, fractal_dimension_qips, PHOG_qips
+from AT import balance_qips, CNN_qips, color_and_simple_qips, edge_entropy_qips, fourier_qips, fractal_dimension_qips, PHOG_qips, weights
 
 
 ########################################## set image paths and results.csv ##########################
@@ -119,7 +119,7 @@ for entry in datasets:
     
     
     ### load values for CNN kernel and bias
-    [kernel,bias] = np.load(open("AT/bvlc_alexnet_conv1.npy", "rb"), encoding="latin1", allow_pickle=True)
+    kernel, bias = weights.load_alexnet_conv1()
             
     #progress_text = "Operation in progress. Please wait."
 

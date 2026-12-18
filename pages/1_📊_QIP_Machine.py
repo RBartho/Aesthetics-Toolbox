@@ -8,7 +8,7 @@ import sys
 import io
 from zipfile import ZipFile
 
-from AT import balance_qips, CNN_qips, color_and_simple_qips, edge_entropy_qips, fourier_qips, fractal_dimension_qips, PHOG_qips, AT_misc
+from AT import balance_qips, CNN_qips, color_and_simple_qips, edge_entropy_qips, fourier_qips, fractal_dimension_qips, PHOG_qips, AT_misc, weights
 
 
 version = 'v1.0.2'
@@ -297,7 +297,7 @@ if st.session_state.get("params_submitted", None):
                 result_csv = result_csv[:-1] + '\n'   
             
                 ### load values for CNN kernel and bias
-                [kernel,bias] = np.load(open("AT/bvlc_alexnet_conv1.npy", "rb"), encoding="latin1", allow_pickle=True)
+                kernel, bias = weights.load_alexnet_conv1()
                         
                 #progress_text = "Operation in progress. Please wait."
                 my_bar = st.progress(0)
