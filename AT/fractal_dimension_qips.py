@@ -1,5 +1,5 @@
 import numpy as np
-import PIL
+import PIL.Image  # binds `PIL` too; plain `import PIL` does not load PIL.Image
 
 
 
@@ -43,11 +43,10 @@ def fractal_dimension_2d(img_gray):
         x.append(b.shape[0])
         y.append(np.sum(b))
 
-        c = np.zeros((b.shape[0]//2, b.shape[1]//2))
-        for xx in range(c.shape[0]):
-            for yy in range(c.shape[1]):
-
-                c[xx, yy] = np.sum (  b[xx*2  : xx*2 + 2  , yy*2 : yy*2 + 2 ]  )
+        # c[xx, yy] = number of set pixels in the 2x2 block b[2xx:2xx+2, 2yy:2yy+2]
+        # (a trailing odd row/column of b is ignored, as before)
+        h, w = b.shape[0]//2, b.shape[1]//2
+        c = b[:2*h, :2*w].reshape(h, 2, w, 2).sum(axis=(1, 3)).astype(float)
 
         b = (c > 0) & (c < 4)
         i += 1
@@ -122,19 +121,22 @@ def fractal_dimension_3d(img_gray):
         # Loop through the cells in the grid, calculating the box count for
         # each and adding it to the running total.
         # Overlap columns by one x-pixel
+        # Box (by, bx) covers rows by-1 .. by+bs-2 and columns bx-1 .. bx+bs-2;
+        # rows do not overlap, neighbouring columns share one pixel.
+        # A box adds ceil((max - min) / bh) to the count, or 1 if max == min.
+        row_starts = np.array(range(1, nc - bs, bs), dtype=int) - 1
         boxCount = 0
-        for by in range(1, nc - bs, bs):
-            
-            for bx in range(1, nr - bs + 1, bs-1):
-                submat = I[by-1: by + bs - 1 , bx-1 : bx + bs - 1 ]
-                l = np.max(submat)
-                k = np.min(submat)
-
-                if l == k:
-                    b1 = 1
-                else:
-                    b1 = np.ceil((l - k) / bh)
-                boxCount = boxCount + b1
+        if len(row_starts) > 0:
+            col_starts = np.array(range(1, nr - bs + 1, bs - 1), dtype=int) - 1
+        if len(row_starts) > 0 and len(col_starts) > 0:
+            rows = I[:len(row_starts) * bs].reshape(len(row_starts), bs, -1)
+            # max/min over the bs rows of each row band, then over windows of bs columns
+            row_max = np.lib.stride_tricks.sliding_window_view(rows.max(axis=1), bs, axis=1)[:, col_starts]
+            row_min = np.lib.stride_tricks.sliding_window_view(rows.min(axis=1), bs, axis=1)[:, col_starts]
+            l = row_max.max(axis=2)
+            k = row_min.min(axis=2)
+            b1 = np.where(l == k, 1, np.ceil((l - k) / bh))  # l >= k: no uint8 wrap-around
+            boxCount = boxCount + np.sum(b1)
 
         # Now use the range of box sizes to calculate D
         boxCounts[b] = boxCount
