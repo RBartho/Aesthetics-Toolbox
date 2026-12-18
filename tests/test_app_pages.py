@@ -48,7 +48,10 @@ def isolated_pages_manager(monkeypatch):
 
 def make_app(tmp_path, page, files):
     script = tmp_path / "wrapper.py"
-    script.write_text(WRAPPER.format(files=[(str(path), name) for path, name in files], page=str(page)))
+    script.write_text(
+        WRAPPER.format(files=[(str(path), name) for path, name in files], page=str(page)),
+        encoding="utf-8",  # page file names contain emoji; the Windows default encoding cannot write them
+    )
     return AppTest.from_file(str(script), default_timeout=TIMEOUT).run()
 
 

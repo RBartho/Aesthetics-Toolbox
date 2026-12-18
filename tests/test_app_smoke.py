@@ -61,7 +61,7 @@ runpy.run_path({str(MACHINE)!r}, run_name="__main__")
 def machine(tmp_path):
     """The QIP Machine with two uploaded images."""
     wrapper = tmp_path / "machine.py"
-    wrapper.write_text(MACHINE_WITH_UPLOADS)
+    wrapper.write_text(MACHINE_WITH_UPLOADS, encoding="utf-8")
     return AppTest.from_file(str(wrapper), default_timeout=TIMEOUT).run()
 
 

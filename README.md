@@ -124,7 +124,7 @@ The toolbox is a measuring instrument, so its numbers must stay comparable acros
 - Every image property is pinned by a **golden-master test**: reference values from the original implementation on a fixed set of test images, compared with a relative tolerance of 1e-9 (`tests/README.md`).
 - Optimised code is additionally compared against a frozen copy of the original implementation on further images.
 - Changes that alter a result on purpose are listed in the [changelog](CHANGELOG.md) under "Changed results".
-- `constraints.txt` records the exact package versions the reference values were produced with. Other versions of scikit-image, SciPy or Pillow can differ in late decimals.
+- `constraints.txt` records the exact package versions the reference values were produced with. Other versions of scikit-image and SciPy can differ in late decimals. Other versions of Pillow can differ more for the properties that resize the image: about 1 % for edge-orientation entropy on one of the test images between Pillow 12.3 and 13.0 (`tests/README.md`). Note the Pillow version when you publish values.
 
 Timings and the effect of image size are described in [docs/performance.md](docs/performance.md). Detailed information about the data provided in the supplemental material can be found [here](docs/Supplemental_material.md).
 

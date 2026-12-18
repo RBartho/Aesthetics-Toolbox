@@ -44,6 +44,16 @@ python -m pytest -k "fourier"           # one family while working on it
   fast implementation reproduces it deliberately (`AT/CNN_qips.py`,
   `_conv_relu`). `tests/test_equivalence_cnn.py` compares against the original
   code and will show if a future SciPy release changes this behaviour.
+- **Pillow versions.** Several properties resize the image with Pillow
+  (edge-orientation entropy, Fourier slope and sigma after Redies, the
+  preprocessing functions). Pillow 13.0.0 resizes some images slightly
+  differently from 12.3.0: on `portrait_texture_240x520.png` the preprocessing
+  results differ in the fifth digit and the edge-orientation entropies by
+  about 1 % (1st order 1.4924 to 1.4884, 2nd order 0.9489 to 0.9381), because
+  that property selects edges by rank. Values computed with different Pillow
+  versions are therefore not exactly comparable; report the Pillow version
+  with published values. Moving the reference to a new Pillow version is a
+  "changed results" decision.
 - **Images with more than 8 bits per channel, constant images.** See
   `docs/image-formats.md`.
 

@@ -27,6 +27,21 @@ found, how to reproduce it and which version is affected.
 | Script injection through file names | File names are only ever shown as plain text, never inserted into HTML. |
 | Vulnerable dependencies | Dependabot and a weekly `pip-audit` run (`.github/workflows/security.yml`). |
 
+## Known issue: the pinned Streamlit version holds back Pillow
+
+`requirements.txt` pins `streamlit==1.51.0`, which requires Pillow below 13.
+`pip-audit` reports known vulnerabilities for Pillow 12.3.0 (fixed in 13.0.0)
+and for the pyarrow version that this Streamlit release pulls in, so the
+"Security" workflow currently fails. Pillow decodes every uploaded image, so
+this matters most for a publicly hosted instance.
+
+The fix is to raise the Streamlit pin: the test suite's page tests pass with
+Streamlit 1.68.0 and Pillow 13.0.0. It is not done here because Pillow 13
+resizes some images slightly differently, which shifts the properties that
+resize with Pillow. On one of the five test images the edge-orientation
+entropies change by about 1 %. That is a change of results and therefore a
+decision for the maintainers (see `tests/README.md`).
+
 ## Running the app for others
 
 If you host the app yourself for a group, put it behind a reverse proxy with
