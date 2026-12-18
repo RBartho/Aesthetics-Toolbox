@@ -28,19 +28,11 @@ from AT import (
     fractal_dimension_qips,
     resize_functions,
 )
+from AT.weights import load_alexnet_conv1
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 DATA_DIR = Path(__file__).resolve().parent / "data"
 IMAGE_FILES = sorted(p.name for p in DATA_DIR.glob("*.png"))
-
-
-def load_alexnet_conv1():
-    """Return ``(kernel, bias)`` of the first AlexNet layer used by the CNN QIPs."""
-    return np.load(
-        open(REPO_ROOT / "AT" / "bvlc_alexnet_conv1.npy", "rb"),
-        encoding="latin1",
-        allow_pickle=True,
-    )
 
 
 @dataclass(frozen=True)
