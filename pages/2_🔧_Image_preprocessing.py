@@ -1,13 +1,14 @@
 """Image preprocessing: resizing, cropping, padding and colour rotation of uploaded images."""
 
 import io
+import math
 from pathlib import Path
 from zipfile import ZipFile
 
 import streamlit as st
 
 from AT import resize_functions, ui
-from AT.pipeline import load_image
+from AT.pipeline import load_image, max_image_pixels
 
 ui.build_heading(
     head="Resizing, Cropping, Padding, Color rotation",
@@ -89,7 +90,9 @@ def pixel_input(label: str, value: int, help: str | None = None) -> int:
 
 
 params: dict[str, int] = {}
-if resizing_selectbox:
+if resizing_selectbox in (CROP_SQUARE, CROP_POWER_OF_TWO):
+    st.session_state.params_resizing_submitted = True  # nothing to configure, so no form (it needs a submit button)
+elif resizing_selectbox:
     with st.form("Parameter for Resizing"):
         commit_label = "**Commit resize parameter selection**"
         if resizing_selectbox == LONGER_SIDE:
@@ -131,13 +134,61 @@ if resizing_selectbox:
             st.markdown('<p class="font2">Parameters for color space rotation:</p>', unsafe_allow_html=True)
             params["rotation_degree"] = pixel_input("How many degrees do you want to rotate the images?:", 45)
             commit_label = "**Commit parameter selection**"
-        elif resizing_selectbox in (CROP_SQUARE, CROP_POWER_OF_TWO):
-            st.session_state.params_resizing_submitted = True  # nothing to configure
         else:
             raise ValueError(f"Unknown resizing option: {resizing_selectbox}")
 
-        if params:
-            st.form_submit_button(commit_label, on_click=ui.click_sub_params_resizing)
+        st.form_submit_button(commit_label, on_click=ui.click_sub_params_resizing)
+
+
+def output_pixels(size: tuple[int, int], option: str, p: dict[str, int]) -> int | None:
+    """Number of pixels of the image that ``option`` would produce from an image of ``size`` (width, height).
+
+    Calculated from the sizes only, before anything is allocated. ``None`` for options that never enlarge
+    the image (cropping, colour rotation) or whose result cannot be predicted (invalid values are left to
+    the resizing itself, which reports them).
+    """
+    width, height = size
+    try:
+        if option == LONGER_SIDE:
+            factor = p["longer_side"] / float(max(width, height))
+            new = (int(width * factor), int(height * factor))
+        elif option == SHORTER_SIDE:
+            factor = p["shorter_side"] / float(min(width, height))
+            new = (int(width * factor), int(height * factor))
+        elif option == WIDTH:
+            factor = p["img_width"] / float(width)
+            new = (int(width * factor), int(height * factor))
+        elif option == HEIGHT:
+            factor = p["img_height"] / float(height)
+            new = (int(width * factor), int(height * factor))
+        elif option == FIT_DISPLAY:
+            if width / height > p["disp_width"] / p["disp_height"]:
+                factor = p["disp_width"] / float(width)
+            else:
+                factor = p["disp_height"] / float(height)
+            new = (int(width * factor), int(height * factor))
+        elif option == NUM_PIXELS:
+            factor = math.sqrt(p["num_pixels"] / (width * height))
+            new = (round(width * factor), round(height * factor))
+        elif option == FIXED_RESOLUTION:
+            new = (p["img_width"], p["img_height"])
+        elif option == IMAGE_SIZE:
+            factor = p["des_img_size"] / (width + height)
+            new = (int(width * factor), int(height * factor))
+        elif option == PADDING:
+            if p["pad_resize_to"] == -1:
+                side = max(width, height)
+            else:
+                factor = p["pad_resize_to"] / float(max(width, height))
+                side = max(int(width * factor), int(height * factor))
+            new = (side, side)
+        else:
+            return None
+    except (ZeroDivisionError, ValueError, OverflowError):
+        return None
+    if min(new) < 1:
+        return None
+    return new[0] * new[1]
 
 
 def resize_one(img_pil, option: str, p: dict[str, int]):
@@ -184,6 +235,13 @@ if st.session_state.get("params_resizing_submitted", None):
                     placeholder.text("Resizing image:   " + file.name)
                     try:
                         img_pil = load_image(file).convert("RGB")
+                        limit = max_image_pixels()
+                        target = output_pixels(img_pil.size, resizing_selectbox, params)
+                        if limit is not None and target is not None and target > limit:
+                            raise ValueError(
+                                f"the result would have {target:,} pixels, more than the limit of {limit:,} "
+                                "(environment variable AT_MAX_IMAGE_PIXELS); choose a smaller target size"
+                            )
                         img_resized = resize_one(img_pil, resizing_selectbox, params)
                         name_images_pairs.append([Path(file.name).stem, img_resized])
                     except Exception as error:  # noqa: BLE001 - report the file, keep going
@@ -191,10 +249,11 @@ if st.session_state.get("params_resizing_submitted", None):
                     my_bar.progress(int((n + 1) / len(upload_file) * 100))
 
             images = resize_functions.file_process_in_memory(name_images_pairs)
+            entry_names = ui.unique_png_names(image_name for image_name, _ in images)
             zip_file_bytes_io = io.BytesIO()
             with ZipFile(zip_file_bytes_io, "w") as zip_file:
-                for image_name, bytes_stream in images:
-                    zip_file.writestr(image_name + ".png", bytes_stream.getvalue())
+                for entry_name, (_, bytes_stream) in zip(entry_names, images):
+                    zip_file.writestr(entry_name, bytes_stream.getvalue())
             zip_bytes = zip_file_bytes_io
 
             if failed:
