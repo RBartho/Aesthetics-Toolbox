@@ -222,7 +222,9 @@ def test_phog_resize_and_weights():
     params = QIPParams(phog_resize=100000, phog_weights=(1, 2, 3))
     values = raw(TINY, ["PHOG-based", "Complexity", "Anisotropy"], params)
     expected = reference_values(TINY, "phog_resize_100000_weights_123")
-    assert list(values.values()) == pytest.approx([expected[0], expected[1], expected[2]], rel=1e-9)
+    assert [values["Self-similarity (PHOG)"], values["Complexity"], values["Anisotropy"]] == pytest.approx(
+        expected, rel=1e-9
+    )
 
 
 @pytest.mark.golden
