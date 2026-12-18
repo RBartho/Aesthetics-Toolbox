@@ -411,10 +411,42 @@ def test_not_an_image_yields_the_error_row(tmp_path):
 
 
 # ---- pixel limit -------------------------------------------------------------------------------------------------
-def test_default_pixel_limit_is_500_million(monkeypatch):
+def test_default_pixel_limit_is_200_million(monkeypatch):
     monkeypatch.delenv(pipeline.MAX_IMAGE_PIXELS_ENV, raising=False)
-    assert pipeline.DEFAULT_MAX_IMAGE_PIXELS == 500_000_000
-    assert pipeline.max_image_pixels() == 500_000_000
+    assert pipeline.DEFAULT_MAX_IMAGE_PIXELS == 200_000_000
+    assert pipeline.max_image_pixels() == 200_000_000
+
+
+@pytest.mark.parametrize("env", ["6000", "100", "0"])
+def test_load_image_restores_the_global_pillow_limit(monkeypatch, env):
+    monkeypatch.setenv(pipeline.MAX_IMAGE_PIXELS_ENV, env)
+    sentinel = 123_456_789
+    monkeypatch.setattr(Image, "MAX_IMAGE_PIXELS", sentinel)
+    try:
+        pipeline.load_image(io.BytesIO((DATA_DIR / TINY).read_bytes())).close()
+    except pipeline.ImageTooLargeError:
+        pass  # "100" is far over the limit: Pillow raises, the limit must be restored all the same
+    assert Image.MAX_IMAGE_PIXELS == sentinel
+
+
+# ---- high bit depth ----------------------------------------------------------------------------------------------
+@pytest.mark.parametrize("mode", ["I;16", "I", "F"])
+def test_high_bit_depth_modes_are_flagged(mode):
+    assert ImageData(Image.new(mode, (4, 4))).has_high_bit_depth
+
+
+@pytest.mark.parametrize("mode", ["L", "RGB", "RGBA", "P", "1"])
+def test_8_bit_modes_are_not_flagged(mode):
+    assert not ImageData(Image.new(mode, (4, 4))).has_high_bit_depth
+
+
+def test_high_bit_depth_reaches_the_result_without_changing_values(tmp_path):
+    path = tmp_path / "deep.png"
+    Image.fromarray(np.full((20, 30), 40000, dtype=np.uint16)).save(path)
+    outcome = pipeline.process_image(path, "deep.png", ["Aspect ratio", "means RGB"])
+    assert outcome.ok and outcome.has_high_bit_depth
+    assert outcome.row[2:5] == ["255.0", "255.0", "255.0"]  # clipped, exactly as before
+    assert not pipeline.process_image(DATA_DIR / TINY, TINY, ["Aspect ratio"]).has_high_bit_depth
 
 
 def test_pixel_limit_from_environment(monkeypatch):

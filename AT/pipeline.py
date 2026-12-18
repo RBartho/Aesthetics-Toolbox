@@ -55,10 +55,12 @@ __all__ = [
 #: :class:`ImageTooLargeError` instead of exhausting memory. Override with the
 #: environment variable ``AT_MAX_IMAGE_PIXELS`` (``0`` removes the limit).
 #: The legacy code disabled Pillow's decompression-bomb guard altogether (1e14).
-DEFAULT_MAX_IMAGE_PIXELS = 500_000_000
+DEFAULT_MAX_IMAGE_PIXELS = 200_000_000
 MAX_IMAGE_PIXELS_ENV = "AT_MAX_IMAGE_PIXELS"
 
 ImageSource = Union[str, "os.PathLike[str]", IO[bytes]]
+
+HIGH_BIT_DEPTH_MODES = frozenset({"I;16", "I;16B", "I;16L", "I;16N", "I", "F"})
 
 SLOPE_METHODS = ("Redies", "Spehar", "Mather")
 IMAGE_SIZE_KINDS = tuple(IMAGE_SIZE_LABELS)
@@ -88,6 +90,7 @@ def load_image(source: ImageSource) -> Image.Image:
     message for over-limit images.
     """
     limit = max_image_pixels()
+    previous = Image.MAX_IMAGE_PIXELS  # Pillow's limit is process-wide: set it only while opening
     Image.MAX_IMAGE_PIXELS = limit
     try:
         with warnings.catch_warnings():
@@ -98,6 +101,8 @@ def load_image(source: ImageSource) -> Image.Image:
             f"Image exceeds the limit of {limit:,} pixels. Raise it with the environment variable "
             f"{MAX_IMAGE_PIXELS_ENV} if you really need to process it."
         ) from exc
+    finally:
+        Image.MAX_IMAGE_PIXELS = previous
     width, height = image.size
     if limit is not None and width * height > limit:
         image.close()
@@ -198,6 +203,16 @@ class ImageData:
     @property
     def has_icc_profile(self) -> bool:
         return bool(self.pil.info.get("icc_profile"))
+
+    @property
+    def has_high_bit_depth(self) -> bool:
+        """Whether the image has more than 8 bits per channel (modes ``I;16*``, ``I`` and ``F``).
+
+        Pillow's ``convert("L")`` and ``convert("RGB")`` clip such data instead of
+        scaling it, so all QIP values of these images are not meaningful. The
+        values are left as they are; this property only allows to warn.
+        """
+        return self.pil.mode in HIGH_BIT_DEPTH_MODES
 
     @cached_property
     def rgb(self) -> np.ndarray:
@@ -347,6 +362,7 @@ class ImageResult:
     row: list[str]
     error: str | None = None  #: ``None`` on success, otherwise a readable reason
     has_icc_profile: bool = False
+    has_high_bit_depth: bool = False  #: more than 8 bits per channel; values are from clipped data
 
     @property
     def ok(self) -> bool:
@@ -370,7 +386,7 @@ def process_image(
     try:
         image = ImageData.open(source)
         cells = compute_row(image, keys, params, on_qip)
-        return ImageResult(safe_name, [safe_name, *cells], None, image.has_icc_profile)
+        return ImageResult(safe_name, [safe_name, *cells], None, image.has_icc_profile, image.has_high_bit_depth)
     except WeightsIntegrityError:
         raise
     except Exception as exc:  # noqa: BLE001 - any failure of one image must not stop a batch
