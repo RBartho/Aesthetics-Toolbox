@@ -1,0 +1,63 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: pip install ruff
+      - run: ruff check .
+      - run: ruff format --check .
+
+  reference:
+    name: Tests and golden master (reference environment)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+      - run: pip install -e ".[app,dev]" -c constraints.txt
+      - name: All tests, results pinned at rel 1e-9
+        run: python -m pytest -q -n auto
+
+  compatibility:
+    name: ${{ matrix.os }} / Python ${{ matrix.python }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+        python: ["3.10", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+          cache: pip
+      - run: pip install -e ".[app,dev]"
+      - name: Functional tests
+        run: python -m pytest -q -n auto -m "not golden"
+      - name: Golden master with current dependency versions (informational)
+        # Other versions of scikit-image, SciPy or Pillow may differ in late
+        # decimals; the binding comparison is the "reference" job above.
+        continue-on-error: true
+        env:
+          AT_GOLDEN_REL_TOL: "1e-6"
+        run: python -m pytest -q -n auto -m golden

@@ -3,15 +3,19 @@
 Reference values come from the unmodified upstream code. Raw results may
 deviate by at most ``REL_TOL`` (room for a different order of floating-point
 operations, nothing else).
+
+``AT_GOLDEN_REL_TOL`` relaxes the tolerance, for runs with dependency versions
+other than those the reference was made with (see ``constraints.txt``).
 """
 import json
+import os
 from pathlib import Path
 
 import pytest
 
 from tests.qip_calls import IMAGE_FILES, PREPROCESSING_CALLS, QIP_CALLS, to_floats
 
-REL_TOL = 1e-9
+REL_TOL = float(os.environ.get("AT_GOLDEN_REL_TOL", "1e-9"))
 ABS_TOL = 1e-12
 PREPROCESSING_REL_TOL = 1e-6
 
