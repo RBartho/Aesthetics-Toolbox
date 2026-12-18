@@ -23,8 +23,8 @@ found, how to reproduce it and which version is affected.
 | Risk | Safeguard |
 |---|---|
 | Malicious model file | The CNN weights are a plain `.npz` archive, loaded with `allow_pickle=False` and verified against a SHA-256 digest (`AT/weights.py`). |
-| Decompression bombs | Images above a pixel limit are rejected. Default: 500 million pixels; change it with the environment variable `AT_MAX_IMAGE_PIXELS`. |
-| Script injection through file names | File names are escaped before they are shown in the app. |
+| Decompression bombs | Images above a pixel limit are rejected. Default: 500 million pixels; change it with the environment variable `AT_MAX_IMAGE_PIXELS` (`0` disables the limit). |
+| Script injection through file names | File names are only ever shown as plain text, never inserted into HTML. |
 | Vulnerable dependencies | Dependabot and a weekly `pip-audit` run (`.github/workflows/security.yml`). |
 
 ## Running the app for others

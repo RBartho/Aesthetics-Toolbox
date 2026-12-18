@@ -2,7 +2,7 @@ exclude: ^(tests/legacy/|original_code/|supplemental_material/)
 
 repos:
   - repo: https://github.com/astral-sh/ruff-pre-commit
-    rev: v0.16.9
+    rev: v0.17.8
     hooks:
       - id: ruff-check
         args: [--fix]

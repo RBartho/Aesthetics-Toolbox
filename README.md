@@ -68,7 +68,7 @@ Prefer to set things up by hand, or use Anaconda? See the step-by-step instructi
 For large image sets, servers and HPC clusters:
 
 ```shell
-pip install .
+pip install -e ".[app]"
 aesthetics-toolbox qips path/to/images -o results.csv --jobs 4
 ```
 
@@ -90,7 +90,7 @@ aesthetics-toolbox qips images/ -r --jobs 0          # include sub-folders, use 
 aesthetics-toolbox qips images/ --qips "Slope,Sigma,2-dimensional" --slope-method Spehar
 aesthetics-toolbox qips images/ -o results.csv --resume   # continue an interrupted run
 aesthetics-toolbox list-qips                         # names of all selectable QIPs
-aesthetics-toolbox app                               # start the web app
+aesthetics-toolbox app                               # start the web app (from a copy of this repository)
 ```
 
 - Rows are written as soon as an image is finished, in a fixed order (sorted by path), so an interrupted run loses nothing and `--resume` picks up where it stopped.
@@ -103,10 +103,11 @@ The file `QIP_machine_script.py` is an alternative for users who prefer to edit 
 From Python:
 
 ```python
-from AT.pipeline import ImageData, QIPParams, compute_raw_values
+from AT.pipeline import ImageData, QIPParams, compute_raw
 
 image = ImageData.open("painting.jpg")
-values = compute_raw_values(image, ["Slope", "Sigma", "Balance"], QIPParams())
+values = compute_raw(image, ["Slope", "Sigma", "Balance"], QIPParams())
+# {"Balance": ..., "Fourier slope": ..., "Fourier sigma": ...}
 ```
 
 ## DODA: Database of Datasets for Aesthetics
