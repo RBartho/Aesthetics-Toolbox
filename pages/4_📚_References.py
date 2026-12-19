@@ -1,8 +1,8 @@
 import streamlit as st
-from AT import AT_misc
+from AT import ui
 
 
-AT_misc.build_heading(head=     'References',
+ui.build_heading(head=     'References',
                       notes=    'This page lists relevant references for QIPs used in the toolbox. A complete list of references can be found in our paper: https://doi.org/10.3758/s13428-025-02632-3.'
                       )
 

@@ -1,0 +1,101 @@
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "aesthetics-toolbox"
+dynamic = ["version"]
+description = "Quantitative image properties (QIPs) for aesthetics research: Python package, command line tool and Streamlit web app."
+readme = "README.md"
+requires-python = ">=3.10"
+license = { file = "LICENSE" }
+authors = [
+    { name = "Ralf Bartho", email = "ralf.bartho@gmail.com" },
+    { name = "Christoph Redies" },
+    { name = "Gregor Hayn-Leichsenring" },
+    { name = "Lisa Kossmann" },
+    { name = "Johan Wagemans" },
+    { name = "Branka Spehar" },
+    { name = "Ronald Hübner" },
+    { name = "George Mather" },
+]
+maintainers = [{ name = "Ralf Bartho", email = "ralf.bartho@gmail.com" }]
+dependencies = [
+    "numpy",
+    "Pillow",
+    "scikit-image",
+    "scipy",
+    "statsmodels",
+]
+
+[project.optional-dependencies]
+app = ["streamlit==1.51.0"]
+dev = ["pytest", "pytest-xdist", "ruff"]
+
+[project.urls]
+Homepage = "https://github.com/RBartho/Aesthetics-Toolbox"
+Paper = "https://doi.org/10.3758/s13428-025-02632-3"
+
+[project.scripts]
+aesthetics-toolbox = "AT.cli:main"
+
+[tool.setuptools]
+packages = ["AT"]
+
+[tool.setuptools.package-data]
+AT = ["*.npz"]
+
+[tool.setuptools.dynamic]
+version = { attr = "AT.__version__" }
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = ["golden: golden-master comparison against reference values (slow)"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py310"
+extend-exclude = ["tests/legacy"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I"]
+
+[tool.ruff.lint.per-file-ignores]
+# The numerical modules are kept exactly as published: only real errors (E9, F) are checked there.
+"AT/CNN_qips.py" = ["E1", "E2", "E3", "E4", "E5", "E7", "W", "I"]
+"AT/PHOG_qips.py" = ["E1", "E2", "E3", "E4", "E5", "E7", "W", "I"]
+"AT/balance_qips.py" = ["E1", "E2", "E3", "E4", "E5", "E7", "W", "I"]
+"AT/color_and_simple_qips.py" = ["E1", "E2", "E3", "E4", "E5", "E7", "W", "I"]
+"AT/edge_entropy_qips.py" = ["E1", "E2", "E3", "E4", "E5", "E7", "W", "I"]
+"AT/fourier_qips.py" = ["E1", "E2", "E3", "E4", "E5", "E7", "W", "I"]
+"AT/fractal_dimension_qips.py" = ["E1", "E2", "E3", "E4", "E5", "E7", "W", "I"]
+"AT/resize_functions.py" = ["E1", "E2", "E3", "E4", "E5", "E7", "W", "I"]
+# Text-heavy pages and frozen test fixtures keep their original layout.
+"pages/3_*.py" = ["E", "W", "I"]
+"pages/4_*.py" = ["E", "W", "I"]
+"pages/5_*.py" = ["E", "W", "I"]
+"tools/bench.py" = ["E", "W", "I"]
+"tests/golden/*.py" = ["E", "W", "I"]
+"tests/qip_calls.py" = ["E", "W", "I"]
+
+[tool.ruff.format]
+exclude = [
+    "AT/CNN_qips.py",
+    "AT/PHOG_qips.py",
+    "AT/balance_qips.py",
+    "AT/color_and_simple_qips.py",
+    "AT/edge_entropy_qips.py",
+    "AT/fourier_qips.py",
+    "AT/fractal_dimension_qips.py",
+    "AT/resize_functions.py",
+    "AT/weights.py",
+    "pages/3_*.py",
+    "pages/4_*.py",
+    "pages/5_*.py",
+    "tools/bench.py",
+    "tests/golden/*.py",
+    "tests/qip_calls.py",
+    "tests/test_golden.py",
+    "tests/conftest.py",
+    "tests/test_weights.py",
+]

@@ -1,0 +1,38 @@
+cff-version: 1.2.0
+message: "If you use the Aesthetics Toolbox in your work, please cite the paper below."
+title: "Aesthetics Toolbox"
+type: software
+repository-code: "https://github.com/RBartho/Aesthetics-Toolbox"
+url: "https://aesthetics-toolbox.streamlit.app/"
+license: MIT
+authors:
+  - family-names: Bartho
+    given-names: Ralf
+  - family-names: Redies
+    given-names: Christoph
+  - family-names: Hayn-Leichsenring
+    given-names: Gregor U.
+preferred-citation:
+  type: article
+  title: "A toolbox for calculating quantitative image properties in aesthetics research"
+  authors:
+    - family-names: Redies
+      given-names: Christoph
+    - family-names: Bartho
+      given-names: Ralf
+    - family-names: Koßmann
+      given-names: Lisa
+    - family-names: Spehar
+      given-names: Branka
+    - family-names: Hübner
+      given-names: Ronald
+    - family-names: Wagemans
+      given-names: Johan
+    - family-names: Hayn-Leichsenring
+      given-names: Gregor U.
+  journal: "Behavior Research Methods"
+  volume: 57
+  issue: 4
+  start: 117
+  year: 2025
+  doi: "10.3758/s13428-025-02632-3"
